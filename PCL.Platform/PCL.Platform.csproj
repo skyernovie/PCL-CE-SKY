@@ -2,7 +2,7 @@
     <PropertyGroup>
         <AssemblyTitle>PCL.Platform</AssemblyTitle>
         <AssemblyName>PCL.Platform</AssemblyName>
-        <Description>PCL CE 平台原生实现</Description>
+        <Description>PCL-CE-SKY 平台原生实现</Description>
         <Company>BOMOD</Company>
         <Product>PCL.Platform</Product>
         <Copyright>Copyright © BOMOD</Copyright>

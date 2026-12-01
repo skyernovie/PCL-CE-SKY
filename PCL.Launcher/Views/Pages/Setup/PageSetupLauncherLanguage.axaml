@@ -99,7 +99,7 @@
                                                FontSize="42"
                                                FontWeight="Bold"
                                                Foreground="{DynamicResource ColorBrush1}"
-                                               Text="PCL CE"
+                                               Text="PCL-CE-SKY"
                                                TextWrapping="Wrap" />
                                     <TextBlock FontSize="22"
                                                FontWeight="Bold"

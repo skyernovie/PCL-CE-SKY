@@ -1,7 +1,7 @@
 {
   "name": "PCL-CE-SKY",
   "version": {
-    "base": "2.15.1",
+    "base": "测试版0.0.0.0",
     "upstream": "2.12.1",
     "suffix": "",
     "code": 524

@@ -2,7 +2,7 @@
     <PropertyGroup>
         <AssemblyTitle>PCL.Core.UI</AssemblyTitle>
         <AssemblyName>PCL.Core.UI</AssemblyName>
-        <Description>PCL CE 的 Avalonia UI 适配层</Description>
+        <Description>PCL-CE-SKY 的 Avalonia UI 适配层</Description>
         <Company>BOMOD</Company>
         <Product>PCL.Core.UI</Product>
         <RootNamespace>PCL.Core.UI</RootNamespace>

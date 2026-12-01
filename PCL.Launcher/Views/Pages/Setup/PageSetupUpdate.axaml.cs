@@ -9,7 +9,7 @@ using PCL.UI.Controls;
 namespace PCL.Views.Pages.Setup;
 
 /// <summary>
-/// 更新页：只做最简在线更新检查 —— 读取主页域名下的 latest.json 并对比版本号，有新版本时引导到主页下载。
+/// 更新页：只做最简在线更新检查 —— 读取介绍页域名下的 latest.json 并对比版本号，有新版本时提示前往 GitHub 手动下载（不支持自动替换）。
 /// 主页打不开即视为没有在线更新，提示发送日志到作者邮箱。
 /// </summary>
 public partial class PageSetupUpdate : MyPageRight
@@ -26,7 +26,7 @@ public partial class PageSetupUpdate : MyPageRight
             LauncherCommon.VersionCode);
         TxtAddress.Text = LauncherInfo.UpdateCheckUrl;
         BtnCheck.Click += (_, _) => CheckUpdate();
-        BtnHome.Click += (_, _) => Basics.OpenPath(LauncherInfo.HomeUrl);
+        BtnHome.Click += (_, _) => Basics.OpenPath(LauncherInfo.ReleasesUrl);
     }
 
     public static PageSetupUpdate? Current { get; private set; }

@@ -10,6 +10,6 @@ public static class PlatformDetector
     public static PlatformKind Detect()
     {
         if (OperatingSystem.IsWindows()) return PlatformKind.Windows;
-        throw new PlatformNotSupportedException("当前操作系统不受 PCL CE 支持，本分支仅支持 Windows。");
+        throw new PlatformNotSupportedException("当前操作系统不受 PCL-CE-SKY 支持，本分支仅支持 Windows。");
     }
 }

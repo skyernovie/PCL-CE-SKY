@@ -3,7 +3,7 @@
 主播「天真SkyerNovie」与群友自用的特供版本。基于 PCL CE 开源代码整理，只保留 Windows 平台实现，源码公开在 GitHub。
 
 - 仓库：`https://github.com/skyernovie/PCL-CE-SKY`
-- 主页：`https://bomod.cn/pclsky`
+- 启动器介绍页：`https://bomod.cn/pclsky`
 - 更新检查：`https://bomod.cn/pclsky/latest.json`（设计见 [更新检查设计](更新检查设计.md)）
 - 主播网站：`https://skyernovie.cn/`
 - 运行平台：仅 Windows（x64 / ARM64）
@@ -15,7 +15,7 @@
 - 它是主播「天真SkyerNovie」与群友自己用的特供版，基于 PCL CE 整理，与个人版同源但**代码独立维护**，不与人版共享编译产物。
 - 启动器在界面、窗口标题与产品信息中显示为 **PCL-CE-SKY**，构建产物仍为 `PCL.Launcher.exe`。
 - 版本定位是自用：不对外发布、不做功能承诺，作者不会开发新功能。
-- 启动器自身的在线更新已关闭，只在「软件更新」页做一次最简检查，有新版本会引导到主页下载。
+- 启动器自身的在线更新已关闭，也不支持自动替换：只在「软件更新」页做一次最简检查，有新版本会引导到 GitHub Releases 手动下载并替换文件。
 - 联机与联机大厅已从代码中移除，不会再上线。
 
 ## 关于页展示的内容
@@ -23,7 +23,7 @@
 「设置 → 软件信息」中依次展示：
 
 1. 维护者 BOMOD 的头像与作者信息
-2. 本版主页 `https://bomod.cn/pclsky`（可点击打开）
+2. 启动器介绍页 `https://bomod.cn/pclsky`（可点击打开，介绍本版的用途与来源）
 3. 主播「天真SkyerNovie」的头像、主播网站 `https://skyernovie.cn/`
 4. 当前版本号与 GitHub 仓库入口 `https://github.com/skyernovie/PCL-CE-SKY`
 
