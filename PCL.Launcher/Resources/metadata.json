@@ -1,9 +1,9 @@
 {
   "name": "PCL-CE-SKY",
   "version": {
-    "base": "测试版0.0.0.0",
+    "base": "2.15.1",
     "upstream": "2.12.1",
-    "suffix": "",
+    "suffix": "test",
     "code": 524
   },
   "licenses": [

@@ -1,4 +1,4 @@
-# 发布 PCL-CE-SKY 单文件成品
+﻿# 发布 PCL-CE-SKY 单文件成品
 # 用法：在 PCL-CE-SKY 目录执行  powershell -ExecutionPolicy Bypass -File .\发布.ps1
 #      需要指定输出目录时： -Out "D:\某个目录"
 
