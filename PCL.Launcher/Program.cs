@@ -19,6 +19,8 @@ internal static class Program
     {
         var platform = PlatformDetector.Detect();
 
+        OnlineUpdateService.CleanupLeftovers();
+
         PlatformStartup.Initialize(platform, args);
 
         var applicationServices = PlatformRegistration.Register(platform);

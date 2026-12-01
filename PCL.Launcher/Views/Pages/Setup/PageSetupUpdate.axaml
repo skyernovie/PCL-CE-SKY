@@ -16,7 +16,7 @@
                                TextWrapping="Wrap" />
                     <TextBlock Margin="0,14,0,0"
                                TextWrapping="Wrap"
-                               Text="{loc:Loc Setup.Update.Channel.Description}" />
+                               Text="{loc:Loc Setup.Update.Auto.Description}" />
                     <TextBlock Margin="0,14,0,0"
                                TextWrapping="Wrap"
                                Text="{loc:Loc Setup.Update.Channel.Address}" />
@@ -28,12 +28,19 @@
                     <TextBlock x:Name="TxtStatus"
                                Margin="0,14,0,0"
                                TextWrapping="Wrap" />
-                    <TextBlock Margin="0,14,0,0"
-                               TextWrapping="Wrap"
-                               Text="{loc:Loc Setup.Update.Channel.OfflineNotice}" />
+                    <ProgressBar x:Name="BarProgress"
+                                 Height="6"
+                                 Margin="0,12,0,0"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 IsVisible="False" />
                     <Grid Height="35"
                           Margin="0,18,0,0">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"
+                                              SharedSizeGroup="Button" />
+                            <ColumnDefinition Width="Auto"
+                                              SharedSizeGroup="Button" />
                             <ColumnDefinition Width="Auto"
                                               SharedSizeGroup="Button" />
                             <ColumnDefinition Width="Auto"
@@ -47,14 +54,44 @@
                                      HorizontalAlignment="Left"
                                      ColorType="Highlight"
                                      Text="{loc:Loc Setup.Update.Channel.Check}" />
-                        <ui:MyButton x:Name="BtnHome"
+                        <ui:MyButton x:Name="BtnDownload"
                                      Grid.Column="1"
+                                     MinWidth="150"
+                                     Margin="0,0,20,0"
+                                     Padding="13,0"
+                                     HorizontalAlignment="Left"
+                                     ColorType="Highlight"
+                                     IsVisible="False"
+                                     Text="{loc:Loc Setup.Update.Auto.Download}" />
+                        <ui:MyButton x:Name="BtnRestart"
+                                     Grid.Column="2"
+                                     MinWidth="150"
+                                     Margin="0,0,20,0"
+                                     Padding="13,0"
+                                     HorizontalAlignment="Left"
+                                     ColorType="Highlight"
+                                     IsVisible="False"
+                                     Text="{loc:Loc Setup.Update.Auto.Restart}" />
+                        <ui:MyButton x:Name="BtnHome"
+                                     Grid.Column="3"
                                      MinWidth="150"
                                      Padding="13,0"
                                      HorizontalAlignment="Left"
                                      Text="{loc:Loc Setup.Update.Channel.Home}" />
                     </Grid>
+                    <TextBlock Margin="0,14,0,0"
+                               TextWrapping="Wrap"
+                               Text="{loc:Loc Setup.Update.Channel.OfflineNotice}" />
                 </StackPanel>
+            </ui:MyCard>
+
+            <ui:MyCard x:Name="CardChangelog"
+                       Margin="0,15,0,10"
+                       IsVisible="False"
+                       Title="{loc:Loc Setup.Update.Auto.ChangelogTitle}">
+                <TextBlock x:Name="TxtChangelog"
+                           Margin="20,36,20,18"
+                           TextWrapping="Wrap" />
             </ui:MyCard>
         </StackPanel>
     </ui:MyScrollViewer>

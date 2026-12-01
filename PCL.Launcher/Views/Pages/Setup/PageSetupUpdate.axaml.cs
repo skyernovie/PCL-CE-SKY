@@ -1,6 +1,5 @@
 using System.Net.Http;
-using System.Text.Json;
-using Avalonia.Threading;
+using Avalonia.Interactivity;
 using PCL.Core.App;
 using PCL.Core.App.Localization;
 using PCL.Navigation;
@@ -9,11 +8,14 @@ using PCL.UI.Controls;
 namespace PCL.Views.Pages.Setup;
 
 /// <summary>
-/// 更新页：只做最简在线更新检查 —— 读取介绍页域名下的 latest.json 并对比版本号，有新版本时提示前往 GitHub 手动下载（不支持自动替换）。
-/// 主页打不开即视为没有在线更新，提示发送日志到作者邮箱。
+/// 更新页：读取服务器 latest.json 判断是否有新版本，可下载、校验并替换当前 exe。
+/// 规则见《更新服务对接说明》：只比 versionCode；404 视为暂无在线更新；下载后必须校验 size 与 sha256。
 /// </summary>
 public partial class PageSetupUpdate : MyPageRight
 {
+    private OnlineUpdateManifest? _manifest;
+    private CancellationTokenSource? _downloadCts;
+
     public PageSetupUpdate()
     {
         InitializeComponent();
@@ -25,8 +27,12 @@ public partial class PageSetupUpdate : MyPageRight
             LauncherCommon.VersionBaseName,
             LauncherCommon.VersionCode);
         TxtAddress.Text = LauncherInfo.UpdateCheckUrl;
-        BtnCheck.Click += (_, _) => CheckUpdate();
-        BtnHome.Click += (_, _) => Basics.OpenPath(LauncherInfo.ReleasesUrl);
+        TxtStatus.Text = "";
+
+        BtnCheck.Click += BtnCheck_Click;
+        BtnDownload.Click += BtnDownload_Click;
+        BtnRestart.Click += BtnRestart_Click;
+        BtnHome.Click += (_, _) => Basics.OpenPath(LauncherInfo.HomeUrl);
     }
 
     public static PageSetupUpdate? Current { get; private set; }
@@ -34,36 +40,137 @@ public partial class PageSetupUpdate : MyPageRight
     /// <summary>在线更新流程不再展示按钮，保留该入口避免更新流程调用时报错。</summary>
     public void SetUpdateButton(string textKey, bool enabled, params object?[] args)
     {
-        if (!Dispatcher.UIThread.CheckAccess())
-            Dispatcher.UIThread.Post(() => SetUpdateButton(textKey, enabled, args));
     }
 
-    private async void CheckUpdate(object? sender = null)
+    private async void BtnCheck_Click(object? sender, RoutedEventArgs e)
     {
         BtnCheck.IsEnabled = false;
-        TxtStatus.Text = Lang.Text("Setup.Update.Channel.Checking");
+        BtnDownload.IsVisible = false;
+        BtnDownload.IsEnabled = true;
+        BtnRestart.IsVisible = false;
+        CardChangelog.IsVisible = false;
+        BarProgress.IsVisible = false;
+        _manifest = null;
+        TxtStatus.Text = Lang.Text("Setup.Update.Auto.Checking");
+
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-            var json = await http.GetStringAsync(LauncherInfo.UpdateCheckUrl);
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var version = root.TryGetProperty("version", out var v) ? v.GetString() ?? "" : "";
-            var versionCode = root.TryGetProperty("versionCode", out var c) && c.ValueKind == JsonValueKind.Number
-                ? c.GetInt32()
-                : 0;
-            TxtStatus.Text = versionCode > LauncherCommon.VersionCode
-                ? Lang.Text("Setup.Update.Channel.NewVersion", version, versionCode)
-                : Lang.Text("Setup.Update.Channel.UpToDate");
-        }
-        catch (Exception ex)
-        {
-            LauncherCommon.Log(ex.Message, LauncherLogLevel.Debug);
-            TxtStatus.Text = Lang.Text("Setup.Update.Channel.Failed");
+            var result = await OnlineUpdateService.CheckAsync(LauncherInfo.UpdateCheckUrl);
+            switch (result.State)
+            {
+                case OnlineUpdateState.NoRelease:
+                    TxtStatus.Text = Lang.Text("Setup.Update.Auto.NoRelease");
+                    return;
+                case OnlineUpdateState.NetworkError:
+                case OnlineUpdateState.InvalidData:
+                    TxtStatus.Text = Lang.Text("Setup.Update.Channel.Failed");
+                    return;
+            }
+
+            var manifest = result.Manifest!;
+            if (manifest.VersionCode <= LauncherCommon.VersionCode)
+            {
+                TxtStatus.Text = Lang.Text("Setup.Update.Auto.UpToDate");
+                return;
+            }
+
+            _manifest = manifest;
+            TxtStatus.Text = Lang.Text("Setup.Update.Auto.NewVersion", manifest.Version, manifest.VersionCode);
+
+            var changelog = manifest.Changelog;
+            if (string.IsNullOrWhiteSpace(changelog) && !string.IsNullOrWhiteSpace(manifest.ChangelogUrl))
+                changelog = await FetchChangelogAsync(manifest.ChangelogUrl);
+            TxtChangelog.Text = string.IsNullOrWhiteSpace(changelog)
+                ? Lang.Text("Setup.Update.Changelog.Unavailable")
+                : changelog;
+            CardChangelog.IsVisible = true;
+            BtnDownload.IsVisible = true;
         }
         finally
         {
             BtnCheck.IsEnabled = true;
+        }
+    }
+
+    private async void BtnDownload_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_manifest is null)
+            return;
+
+        BtnDownload.IsEnabled = false;
+        BtnCheck.IsEnabled = false;
+        BarProgress.IsVisible = true;
+        BarProgress.Value = 0;
+        TxtStatus.Text = Lang.Text("Setup.Update.Auto.Downloading", "0%");
+
+        var progress = new Progress<double>(value =>
+        {
+            BarProgress.Value = value * 100;
+            TxtStatus.Text = Lang.Text("Setup.Update.Auto.Downloading", value.ToString("P0"));
+        });
+
+        _downloadCts = new CancellationTokenSource();
+        try
+        {
+            var path = await OnlineUpdateService.DownloadAsync(_manifest, progress, _downloadCts.Token);
+            TxtStatus.Text = Lang.Text("Setup.Update.Auto.Verifying");
+
+            OnlineUpdateService.Apply(path);
+            BarProgress.Value = 100;
+            TxtStatus.Text = Lang.Text("Setup.Update.Auto.Ready");
+            BtnRestart.IsVisible = true;
+        }
+        catch (InvalidDataException ex)
+        {
+            LauncherCommon.Log($"[Update] 校验失败：{ex.Message}", LauncherLogLevel.Normal);
+            TxtStatus.Text = Lang.Text("Setup.Update.Auto.VerifyFailed");
+        }
+        catch (HttpRequestException ex)
+        {
+            LauncherCommon.Log($"[Update] 下载失败：{ex.Message}", LauncherLogLevel.Normal);
+            TxtStatus.Text = Lang.Text("Setup.Update.Auto.DownloadFailed", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            LauncherCommon.Log($"[Update] 替换失败：{ex.Message}", LauncherLogLevel.Normal);
+            TxtStatus.Text = Lang.Text("Setup.Update.Auto.ApplyFailed", ex.Message);
+        }
+        finally
+        {
+            _downloadCts?.Dispose();
+            _downloadCts = null;
+            BtnDownload.IsEnabled = true;
+            BtnCheck.IsEnabled = true;
+        }
+    }
+
+    private void BtnRestart_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            OnlineUpdateService.Restart();
+        }
+        catch (Exception ex)
+        {
+            LauncherCommon.Log($"[Update] 重启失败：{ex.Message}", LauncherLogLevel.Normal);
+            TxtStatus.Text = Lang.Text("Setup.Update.Auto.ApplyFailed", ex.Message);
+            return;
+        }
+
+        UpdateUi.Current?.ExitApplication(true);
+    }
+
+    private static async Task<string> FetchChangelogAsync(string url)
+    {
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            return await http.GetStringAsync(url);
+        }
+        catch (Exception ex)
+        {
+            LauncherCommon.Log($"[Update] 读取更新日志失败：{ex.Message}", LauncherLogLevel.Debug);
+            return "";
         }
     }
 
