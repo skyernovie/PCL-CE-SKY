@@ -1,5 +1,6 @@
 ﻿using System.IO.Compression;
 using System.Text;
+using System.Text.RegularExpressions;
 using PCL.Core.App;
 using PCL.Core.App.IoC;
 using PCL.Core.App.Localization;
@@ -54,7 +55,7 @@ public static partial class Modpack
         {
             _ValidateModpackTargetPath(instanceName);
             archive = _ReadModpackArchive(file, out var packType, out var archiveBaseFolder);
-            _RejectGtnhIfNeeded(file, instanceName, archive);
+            _RejectGtnhIfNeeded(file, instanceName, archive, archiveBaseFolder);
             return _InstallDetectedModpack(
                 packType,
                 file,
@@ -71,13 +72,34 @@ public static partial class Modpack
         }
     }
 
-    /// <summary>检测到 GTNH 整合包时提示用户并关闭启动器。</summary>
-    private static void _RejectGtnhIfNeeded(string file, string? instanceName, ZipArchive archive)
+    /// <summary>GTNH 官方整合包仓库名，用于按来源识别。</summary>
+    private const string GtnhRepositorySlug = "GT-New-Horizons-Modpack";
+
+    /// <summary>
+    /// 检测 GTNH 整合包。仅根据整合包名称、实例名、文件名、顶层文件夹与清单中的仓库地址识别，
+    /// 不会因为压缩包内某个模组文件名带 GTNH 而误判；同时结合 GTNH 只有 1.7.10 版本这一特征。
+    /// </summary>
+    private static void _RejectGtnhIfNeeded(
+        string file,
+        string? instanceName,
+        ZipArchive archive,
+        string archiveBaseFolder)
     {
-        var isGtnh = _ContainsGtnh(file)
-                     || _ContainsGtnh(instanceName)
-                     || archive.Entries.Any(entry => _ContainsGtnh(entry.FullName));
+        var (packName, gameVersion) = _ReadModpackIdentity(archive, archiveBaseFolder);
+        var isGtnh = _IsGtnhName(packName)
+                     || _IsGtnhName(instanceName)
+                     || _IsGtnhName(Path.GetFileNameWithoutExtension(file))
+                     || _IsGtnhName(_ReadTopLevelFolderName(archive))
+                     || _ReferencesGtnhRepository(archive, archiveBaseFolder);
         if (!isGtnh) return;
+
+        // GTNH 仅有 1.7.10 版本。清单声明的游戏版本不是 1.7.10 时视为重名整合包，不拦截
+        if (!string.IsNullOrWhiteSpace(gameVersion) &&
+            !gameVersion.StartsWith("1.7.10", StringComparison.OrdinalIgnoreCase))
+        {
+            LauncherCommon.Log($"[ModPack] 名称类似 GTNH，但游戏版本为 {gameVersion}，不按 GTNH 拦截：{file}");
+            return;
+        }
 
         LauncherCommon.Log($"[ModPack] 检测到 GTNH 整合包，已拒绝安装：{file}");
         LauncherUi.Interaction?.ShowMessageBox(
@@ -91,9 +113,140 @@ public static partial class Modpack
         throw new CancelledException();
     }
 
-    private static bool _ContainsGtnh(string? text)
+    /// <summary>判断名称是否为 GTNH（支持 GTNH、GT New Horizons、GT-New-Horizons 等写法）。</summary>
+    private static bool _IsGtnhName(string? text)
     {
-        return !string.IsNullOrEmpty(text) && text.Contains("GTNH", StringComparison.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var upper = text.ToUpperInvariant();
+        var compact = new string(upper.Where(char.IsLetterOrDigit).ToArray());
+        return compact.Contains("GTNEWHORIZONS", StringComparison.Ordinal)
+               || Regex.IsMatch(upper, @"(?<![A-Z0-9])GTNH(?![A-Z0-9])");
+    }
+
+    /// <summary>读取压缩包顶层文件夹名，用于识别被重命名但结构未变的整合包。</summary>
+    private static string? _ReadTopLevelFolderName(ZipArchive archive)
+    {
+        foreach (var entry in archive.Entries)
+        {
+            var segments = entry.FullName.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Length > 1)
+                return segments[0];
+        }
+
+        return null;
+    }
+
+    /// <summary>检查整合包清单中是否引用了 GTNH 官方仓库。</summary>
+    private static bool _ReferencesGtnhRepository(ZipArchive archive, string archiveBaseFolder)
+    {
+        string[] manifestNames =
+        [
+            "manifest.json", "modrinth.index.json", "mmc-pack.json", "modpack.json", "mcbbs.packmeta",
+            "instance.cfg"
+        ];
+        foreach (var manifestName in manifestNames)
+        {
+            var entry = archive.GetEntry(archiveBaseFolder + manifestName) ?? archive.GetEntry(manifestName);
+            if (entry is null) continue;
+
+            string text;
+            try
+            {
+                using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
+                text = reader.ReadToEnd();
+            }
+            catch
+            {
+                continue;
+            }
+
+            if (text.Contains(GtnhRepositorySlug, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>读取整合包清单中的名称与游戏版本。</summary>
+    private static (string? Name, string? GameVersion) _ReadModpackIdentity(
+        ZipArchive archive,
+        string archiveBaseFolder)
+    {
+        var curseForge = _TryReadManifest(archive, archiveBaseFolder, "manifest.json");
+        if (curseForge is not null)
+            return (curseForge["name"]?.ToString(), curseForge["minecraft"]?["version"]?.ToString());
+
+        var modrinth = _TryReadManifest(archive, archiveBaseFolder, "modrinth.index.json");
+        if (modrinth is not null)
+            return (modrinth["name"]?.ToString(), modrinth["dependencies"]?["minecraft"]?.ToString());
+
+        var multiMc = _TryReadManifest(archive, archiveBaseFolder, "mmc-pack.json");
+        if (multiMc is not null)
+        {
+            string? gameVersion = null;
+            var components = multiMc["components"]?.AsArray();
+            if (components is not null)
+                foreach (var component in components)
+                    if (component?["uid"]?.ToString() == "net.minecraft")
+                        gameVersion = component["version"]?.ToString();
+
+            return (
+                multiMc["name"]?.ToString()
+                ?? _TryReadIniValue(archive, archiveBaseFolder, "instance.cfg", "name"),
+                gameVersion);
+        }
+
+        var hmcl = _TryReadManifest(archive, archiveBaseFolder, "modpack.json");
+        return hmcl is null
+            ? (null, null)
+            : (hmcl["name"]?.ToString(), null);
+    }
+
+    private static string? _TryReadIniValue(
+        ZipArchive archive,
+        string archiveBaseFolder,
+        string fileName,
+        string key)
+    {
+        var entry = archive.GetEntry(archiveBaseFolder + fileName) ?? archive.GetEntry(fileName);
+        if (entry is null) return null;
+
+        try
+        {
+            using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
+            while (reader.ReadLine() is { } line)
+            {
+                var index = line.IndexOf('=');
+                if (index <= 0) continue;
+                if (line[..index].Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
+                    return line[(index + 1)..].Trim();
+            }
+        }
+        catch
+        {
+            // 忽略无法读取的清单
+        }
+
+        return null;
+    }
+
+    private static JsonObject? _TryReadManifest(
+        ZipArchive archive,
+        string archiveBaseFolder,
+        string fileName)
+    {
+        var entry = archive.GetEntry(archiveBaseFolder + fileName) ?? archive.GetEntry(fileName);
+        if (entry is null) return null;
+
+        try
+        {
+            using var stream = entry.Open();
+            return (JsonObject)LauncherCommon.GetJson(Files.ReadAllTextOrEmpty(stream, Encoding.UTF8));
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static void _ValidateModpackTargetPath(string? instanceName)
