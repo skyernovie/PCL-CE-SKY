@@ -131,11 +131,12 @@ if (Test-Path $legacy) {
 
 Remove-Item $tmp -Recurse -Force
 
+$formPath = Join-Path $Out "发布填写表单.md"
 New-ReleaseForm -Product "特供版 PCL-CE-SKY" -ProductKey "pclsky" -ExePath $target `
-    -FormPath (Join-Path $root "发布填写表单.md") -ProjectRoot $root
+    -FormPath $formPath -ProjectRoot $root
 
 Get-ChildItem $Out -File |
     Select-Object Name, @{ n = "MB"; e = { [math]::Round($_.Length / 1MB, 2) } }, LastWriteTime |
     Format-Table -AutoSize
 
-Write-Host "已生成发布填写表单：$root\发布填写表单.md" -ForegroundColor Green
+Write-Host "已生成发布填写表单：$formPath" -ForegroundColor Green

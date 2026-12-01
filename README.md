@@ -55,7 +55,7 @@ dotnet build "PCL Community Edition.slnx" -c Debug
 powershell -ExecutionPolicy Bypass -File .\发布.ps1
 ```
 
-`发布.ps1` 会执行 Release 构建 + 单文件发布，然后把产物命名为 **`PCL-CE-SKY.exe`** 放进 `PCL-CE-SKY 编译成品（Windows 版）`，并在仓库根目录生成 **`发布填写表单.md`**。
+`发布.ps1` 会执行 Release 构建 + 单文件发布，然后把产物命名为 **`PCL-CE-SKY.exe`** 放进 `PCL-CE-SKY 编译成品（Windows 版）`，并在**同一目录**生成 **`发布填写表单.md`**（与 exe 同级，方便对照文件大小与哈希）。
 
 **发布规则（每次构建都必须遵守）**
 
