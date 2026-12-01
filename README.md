@@ -1,0 +1,67 @@
+# PCL-CE-SKY（Windows）
+
+主播「天真SkyerNovie」与群友自用的特供版本。基于 PCL CE 开源代码整理，只保留 Windows 平台实现，源码公开在 GitHub。
+
+- 仓库：`https://github.com/skyernovie/PCL-CE-SKY`
+- 主页：`https://bomod.cn/pclsky`
+- 更新检查：`https://bomod.cn/pclsky/latest.json`（设计见 [更新检查设计](更新检查设计.md)）
+- 主播网站：`https://skyernovie.cn/`
+- 运行平台：仅 Windows（x64 / ARM64）
+- 运行环境：[.NET 10 桌面运行时](https://get.dot.net/10)
+- 问题反馈：把日志发送到 `zhcool520@qq.com`
+
+## 这个版本是什么
+
+- 它是主播「天真SkyerNovie」与群友自己用的特供版，基于 PCL CE 整理，与个人版同源但**代码独立维护**，不与人版共享编译产物。
+- 启动器在界面、窗口标题与产品信息中显示为 **PCL-CE-SKY**，构建产物仍为 `PCL.Launcher.exe`。
+- 版本定位是自用：不对外发布、不做功能承诺，作者不会开发新功能。
+- 启动器自身的在线更新已关闭，只在「软件更新」页做一次最简检查，有新版本会引导到主页下载。
+- 联机与联机大厅已从代码中移除，不会再上线。
+
+## 关于页展示的内容
+
+「设置 → 软件信息」中依次展示：
+
+1. 维护者 BOMOD 的头像与作者信息
+2. 本版主页 `https://bomod.cn/pclsky`（可点击打开）
+3. 主播「天真SkyerNovie」的头像、主播网站 `https://skyernovie.cn/`
+4. 当前版本号与 GitHub 仓库入口 `https://github.com/skyernovie/PCL-CE-SKY`
+
+## 代码结构
+
+解决方案为 `PCL Community Edition.slnx`，按「核心库 → 业务层 → 界面层」分层：
+
+| 项目 | 作用 |
+| --- | --- |
+| `PCL.Core` | 与 UI 无关的核心库：配置、日志、网络、下载器、Minecraft 版本解析、Java 扫描、整合包处理 |
+| `PCL.Core.UI` | Avalonia 适配层：主题、通知、对话框、剪贴板、动画、媒体 |
+| `PCL.Core.SourceGenerators` | 源码生成器 |
+| `PCL.Launcher.Core` | 业务逻辑：实例管理、安装流水线、启动流程、崩溃分析、本地资源处理 |
+| `PCL.Launcher` | Avalonia 界面层：`Views` / `ViewModels` / `Composition` |
+| `PCL.Platform` | 平台原生实现，仅保留 `Windows/` 与 `Shared/` |
+| `PCL.Localization` | 语言资源（`Languages/*.axaml`） |
+| `PCL.Core.Test` | 基于 MSTest 的单元测试 |
+| `PCL.Docs` | 本版本的档案：变更记录、AI 方针、技术规范、环境配置 |
+
+## 构建与发布
+
+需要 .NET SDK 11（`LangVersion` 15，目标框架 `net10.0`）。
+
+```powershell
+# 构建
+dotnet build "PCL Community Edition.slnx" -c Debug
+
+# 单文件发布（必须是这个样子，产物只有一个 exe）
+dotnet publish PCL.Launcher/PCL.Launcher.csproj -c Release -r win-x64 -p:Platform=x64 `
+  --no-self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+  -o "PCL-CE-SKY 编译成品（Windows 版）"
+```
+
+输出目录里应当只有一个 `PCL.Launcher.exe`（外加 `LICENSE`、`LICENCE.PCL.Launcher.Core`），出现大量 `dll` 说明单文件参数没生效。
+
+## 许可证
+
+- `PCL.Launcher/` 与 `PCL.Launcher.Core/` 使用仓库内附的自定义许可证（见 [LICENCE](PCL.Launcher.Core/LICENCE)）
+- 其余目录使用 [Apache License 2.0](LICENSE)
+
+本项目基于 PCL 及 PCL CE 的开源代码整理，非 Minecraft 官方产品，与 Mojang、Microsoft 无关联。版权、许可与法律信息请查看原始项目：`https://github.com/Meloong-Git/PCL`、`https://github.com/PCL-Community/PCL-CE`。

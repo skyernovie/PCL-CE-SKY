@@ -1,0 +1,60 @@
+<ui:MyPageRight xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:ui="using:PCL.UI.Controls"
+                xmlns:loc="using:PCL.Core.UI"
+                x:CompileBindings="False"
+                x:Class="PCL.Views.Pages.Setup.PageSetupFeedback">
+    <ui:MyScrollViewer x:Name="PanBack"
+                       HorizontalScrollBarVisibility="Disabled"
+                       VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="25,25,25,25">
+            <ui:MyCard x:Name="PanInfo"
+                       Title="{loc:Loc Setup.Feedback.Submit.Title}">
+                <StackPanel Margin="20,40,18,22">
+                    <TextBlock TextWrapping="Wrap"
+                               Text="{loc:Loc Setup.Feedback.Email.Description}" />
+                    <TextBlock x:Name="TxtEmail"
+                               Margin="0,14,0,0"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,14,0,0"
+                               TextWrapping="Wrap"
+                               Text="{loc:Loc Setup.Feedback.Email.LogHint}" />
+                    <Grid Height="35"
+                          Margin="0,18,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"
+                                              SharedSizeGroup="Button" />
+                            <ColumnDefinition Width="Auto"
+                                              SharedSizeGroup="Button" />
+                            <ColumnDefinition Width="Auto"
+                                              SharedSizeGroup="Button" />
+                        </Grid.ColumnDefinitions>
+                        <ui:MyButton x:Name="BtnCopyEmail"
+                                     Grid.Column="0"
+                                     MinWidth="140"
+                                     Margin="0,0,20,0"
+                                     Padding="13,0"
+                                     HorizontalAlignment="Left"
+                                     ColorType="Highlight"
+                                     Text="{loc:Loc Setup.Feedback.Email.Copy}" />
+                        <ui:MyButton x:Name="BtnSendEmail"
+                                     Grid.Column="1"
+                                     MinWidth="140"
+                                     Margin="0,0,20,0"
+                                     Padding="13,0"
+                                     HorizontalAlignment="Left"
+                                     Text="{loc:Loc Setup.Feedback.Email.Send}" />
+                        <ui:MyButton x:Name="BtnOpenLogFolder"
+                                     Grid.Column="2"
+                                     MinWidth="140"
+                                     Padding="13,0"
+                                     HorizontalAlignment="Left"
+                                     Text="{loc:Loc Setup.Feedback.Email.OpenLogFolder}" />
+                    </Grid>
+                </StackPanel>
+            </ui:MyCard>
+        </StackPanel>
+    </ui:MyScrollViewer>
+</ui:MyPageRight>

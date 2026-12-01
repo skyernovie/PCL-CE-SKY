@@ -1,0 +1,61 @@
+<ui:MyPageRight xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:ui="using:PCL.UI.Controls"
+                xmlns:loc="using:PCL.Core.UI"
+                x:CompileBindings="False"
+                x:Class="PCL.Views.Pages.Setup.PageSetupUpdate">
+    <ui:MyScrollViewer x:Name="PanBack"
+                       HorizontalScrollBarVisibility="Disabled"
+                       VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="25,25,25,10">
+            <ui:MyCard Title="{loc:Loc Setup.Update.Simple.Title}">
+                <StackPanel Margin="20,40,20,20">
+                    <TextBlock x:Name="TxtVersion"
+                               FontSize="16"
+                               FontWeight="Bold"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,14,0,0"
+                               TextWrapping="Wrap"
+                               Text="{loc:Loc Setup.Update.Channel.Description}" />
+                    <TextBlock Margin="0,14,0,0"
+                               TextWrapping="Wrap"
+                               Text="{loc:Loc Setup.Update.Channel.Address}" />
+                    <TextBlock x:Name="TxtAddress"
+                               Margin="0,4,0,0"
+                               FontSize="12"
+                               Foreground="{DynamicResource ColorBrush2}"
+                               TextWrapping="Wrap" />
+                    <TextBlock x:Name="TxtStatus"
+                               Margin="0,14,0,0"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,14,0,0"
+                               TextWrapping="Wrap"
+                               Text="{loc:Loc Setup.Update.Channel.OfflineNotice}" />
+                    <Grid Height="35"
+                          Margin="0,18,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"
+                                              SharedSizeGroup="Button" />
+                            <ColumnDefinition Width="Auto"
+                                              SharedSizeGroup="Button" />
+                        </Grid.ColumnDefinitions>
+                        <ui:MyButton x:Name="BtnCheck"
+                                     Grid.Column="0"
+                                     MinWidth="150"
+                                     Margin="0,0,20,0"
+                                     Padding="13,0"
+                                     HorizontalAlignment="Left"
+                                     ColorType="Highlight"
+                                     Text="{loc:Loc Setup.Update.Channel.Check}" />
+                        <ui:MyButton x:Name="BtnHome"
+                                     Grid.Column="1"
+                                     MinWidth="150"
+                                     Padding="13,0"
+                                     HorizontalAlignment="Left"
+                                     Text="{loc:Loc Setup.Update.Channel.Home}" />
+                    </Grid>
+                </StackPanel>
+            </ui:MyCard>
+        </StackPanel>
+    </ui:MyScrollViewer>
+</ui:MyPageRight>
