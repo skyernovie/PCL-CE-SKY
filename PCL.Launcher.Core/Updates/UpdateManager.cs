@@ -10,28 +10,7 @@ namespace PCL;
 
 public static class UpdateManager
 {
-    /// <summary>启动时不做自动更新检查：只保留更新页里的手动检查与下载替换。</summary>
-    public const bool OnlineUpdateEnabled = false;
-
     public static bool isUpdateWaitingRestart;
-
-    public static UpdatesWrapperModel remoteServer = new(
-        new List<IUpdateSource>
-        {
-            new UpdatesMirrorChyanModel(),
-            new UpdatesRandomModel(
-            [
-                new UpdatesMinioModel("https://s3.pysio.online/pcl2-ce/", "Pysio"),
-                new UpdatesMinioModel(
-                    "https://staticassets.naids.com/resources/pclce/",
-                    "Naids")
-            ]),
-            new UpdatesMinioModel(
-                "https://github.com/PCL-Community/PCL2_CE_Server/raw/main/",
-                "GitHub")
-        });
-
-    public static Loading.LoaderCombo<JsonObject> updateLoader;
 
     public static Loading.LoaderTask<int, int> serverLoader =
         new(
@@ -39,53 +18,20 @@ public static class UpdateManager
             _ => LoadOnlineInfo(),
             priority: ThreadPriority.BelowNormal);
 
-    public static bool SupportsInAppUpdate => UpdatePolicies.Current.SupportsInAppUpdate;
-
-    public static bool IsCurrentVersionBeta
-    {
-        get
-        {
-            if (LauncherCommon.VersionBaseName.Contains("beta"))
-                return true;
-            return Config.Update.UpdateChannel == UpdateChannel.Beta;
-        }
-    }
-
+    /// <summary>用服务器清单判断当前版本状态，供反馈与崩溃分析使用。</summary>
     public static UpdateEnums.VersionStatus GetVersionStatus()
     {
         try
         {
-            if (!IsCurrentVersionBeta || Config.Update.UpdateChannel == UpdateChannel.Beta)
-                return remoteServer.IsLatest(
-                    IsCurrentVersionBeta
-                        ? UpdateSourceChannel.Beta
-                        : UpdateSourceChannel.Stable,
-                    SystemInfo.IsArm64System
-                        ? UpdateArch.Arm64
-                        : UpdateArch.X64,
-                    SemVer.Parse(LauncherCommon.VersionBaseName),
-                    LauncherCommon.VersionCode)
-                    ? UpdateEnums.VersionStatus.Latest
-                    : UpdateEnums.VersionStatus.NotLatest;
+            var result = OnlineUpdateService.CheckAsync(OnlineUpdateService.CheckUrl)
+                .GetAwaiter()
+                .GetResult();
+            if (result.State != OnlineUpdateState.Success || result.Manifest is null)
+                return UpdateEnums.VersionStatus.Unknown;
 
-            var isNewerThanStable = remoteServer.IsLatest(
-                UpdateSourceChannel.Stable,
-                SystemInfo.IsArm64System
-                    ? UpdateArch.Arm64
-                    : UpdateArch.X64,
-                SemVer.Parse(LauncherCommon.VersionBaseName),
-                LauncherCommon.VersionCode);
-            var isBetaLatest = remoteServer.IsLatest(
-                UpdateSourceChannel.Beta,
-                SystemInfo.IsArm64System
-                    ? UpdateArch.Arm64
-                    : UpdateArch.X64,
-                SemVer.Parse(LauncherCommon.VersionBaseName),
-                LauncherCommon.VersionCode);
-
-            return isNewerThanStable && isBetaLatest
-                ? UpdateEnums.VersionStatus.Latest
-                : UpdateEnums.VersionStatus.NotLatest;
+            return result.Manifest.VersionCode > LauncherCommon.VersionCode
+                ? UpdateEnums.VersionStatus.NotLatest
+                : UpdateEnums.VersionStatus.Latest;
         }
         catch (Exception ex)
         {
@@ -96,155 +42,6 @@ public static class UpdateManager
                 userSummary: Lang.Text("Update.Check.Failed"));
             return UpdateEnums.VersionStatus.Unknown;
         }
-    }
-
-    public static void UpdateStart(
-        UpdateEnums.UpdateType type,
-        string? receivedKey = null,
-        bool forceValidated = false)
-    {
-        if (!SupportsInAppUpdate && type != UpdateEnums.UpdateType.PromptOnly)
-        {
-            LauncherCommon.Log("[Update] 当前平台不支持应用内安装，已改为手动下载");
-            LauncherCommon.RunInUi(() => UpdateUi.Current?.ShowHint(
-                Lang.Text("Update.ManualDownloadRequired")));
-            return;
-        }
-
-        var dlTargetPath = Path.Combine(
-            LauncherPaths.ExecutableDirectory,
-            "PCL",
-            "Plain Craft Launcher Community Edition.exe");
-        LauncherCommon.RunInNewThread(() =>
-        {
-            try
-            {
-                var version = remoteServer.GetLatestVersion(
-                    IsCurrentVersionBeta ? UpdateSourceChannel.Beta : UpdateSourceChannel.Stable,
-                    SystemInfo.IsArm64System ? UpdateArch.Arm64 : UpdateArch.X64
-                );
-
-                Files.WriteAllText($"{LauncherPaths.Temp}CEUpdateLog.md", version.Changelog);
-                LauncherCommon.Log(
-                    $"[Update] 远程最新版本: {version.VersionName}, 当前版本: {LauncherCommon.VersionBaseName}");
-                if (!(SemVer.Parse(version.VersionName)
-                        > SemVer.Parse(LauncherCommon.VersionBaseName)))
-                    return;
-                if (type == UpdateEnums.UpdateType.PromptOnly)
-                {
-                    if ((UpdateUi.Current?.ShowMessageBox(
-                                Lang.Text(
-                                    "Update.Available",
-                                    LauncherCommon.VersionBaseName,
-                                    version.VersionName),
-                                Lang.Text("Update.Title"),
-                                Lang.Text("Update.Action"),
-                                Lang.Text("Common.Action.Cancel"))
-                            ?? 0)
-                        == 1)
-                        UpdateUi.Current?.NavigateSetupUpdate();
-                    return;
-                    // 构造步骤加载器
-                }
-
-                List<Loading.LoaderBase> loaders =
-                [
-                    .. remoteServer.GetDownloadLoader(
-                        IsCurrentVersionBeta
-                            ? UpdateSourceChannel.Beta
-                            : UpdateSourceChannel.Stable,
-                        SystemInfo.IsArm64System ? UpdateArch.Arm64 : UpdateArch.X64,
-                        dlTargetPath),
-
-
-                    new Loading.LoaderTask<int, int>(
-                        Lang.Text("Update.Task.Check"),
-                        _ =>
-                        {
-                            var curHash = Files.GetFileSha256(dlTargetPath);
-                            if ((curHash ?? "") != (version.Sha256 ?? ""))
-                                throw new Exception(
-                                    Lang.Text(
-                                        "Update.Error.Sha256Mismatch",
-                                        version.Sha256,
-                                        curHash));
-                        })
-                ];
-                // 下载
-                switch (type)
-                {
-                    case UpdateEnums.UpdateType.UpdateNow:
-                        loaders.Add(
-                            new Loading.LoaderTask<int, int>(
-                                Lang.Text("Update.Task.Install"),
-                                _ => UpdateRestart(true)));
-                        break;
-
-                    case UpdateEnums.UpdateType.Silent:
-                        loaders.Add(
-                            new Loading.LoaderTask<int, int>(
-                                Lang.Text("Update.Task.Prepare"),
-                                _ => isUpdateWaitingRestart = true));
-                        break;
-
-                    case UpdateEnums.UpdateType.DownloadAndPrompt:
-                        loaders.Add(
-                            new Loading.LoaderTask<int, int>(
-                                Lang.Text("Update.Task.ShowButton"),
-                                _ =>
-                                {
-                                    isUpdateWaitingRestart = true;
-                                    UpdateUi.Current?.ShowUpdateRestartButton(
-                                        "Main.Extra.UpdateRestart.ToolTipWithVersion",
-                                        LauncherCommon.VersionBaseName,
-                                        version.VersionName);
-                                })
-                            {
-                                show = false
-                            });
-                        break;
-
-                    case UpdateEnums.UpdateType.PromptOnly:
-                        break;
-
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(type), type, null);
-                }
-
-                loaders.Add(
-                    new Loading.LoaderTask<int, int>(
-                        Lang.Text("Update.Task.RefreshSettings"),
-                        _ =>
-                        {
-                            UpdateUi.Current?.UpdateSetupButton(
-                                "Update.Task.RestartInstall",
-                                true);
-                        })
-                    {
-                        show = false
-                    });
-                // 启动
-                updateLoader =
-                    new Loading.LoaderCombo<JsonObject>(Lang.Text("Update.Title"), loaders)
-                    {
-                        DisplayNameFactory = () => Lang.Text("Update.Title")
-                    };
-                updateLoader.Start();
-                if (type == UpdateEnums.UpdateType.UpdateNow)
-                {
-                    Loading.LoaderTaskbarAdd(updateLoader);
-                    UpdateUi.Current?.RefreshDownloadButton();
-                }
-            }
-            catch (Exception ex)
-            {
-                LauncherCommon.Log(ex, "[Update] 获取启动器更新失败");
-                if (type != UpdateEnums.UpdateType.Silent)
-                    UpdateUi.Current?.ShowHint(
-                        Lang.Text("Update.Error.FetchFailed"),
-                        NotificationType.Error);
-            }
-        });
     }
 
     public static void UpdateRestart(bool triggerRestartAndByEnd, bool triggerRestart = true)
@@ -291,52 +88,8 @@ public static class UpdateManager
         }
     }
 
-    /// <summary>确保 PathTemp 下的 Latest.exe 是最新正式版的 PCL，它会被用于整合包打包。 如果不是，则下载一个。</summary>
-    internal static void DownloadLatestPcl(Loading.LoaderBase? loaderToSyncProgress = null)
-    {
-        // 注意：如果要自行实现这个功能，请换用另一个文件路径，以免与官方版本冲突
-        var latestPclPath = Path.Combine(LauncherPaths.Temp, "CE-Latest.exe");
-        var target = remoteServer.GetLatestVersion(
-            UpdateSourceChannel.Stable,
-            SystemInfo.IsArm64System ? UpdateArch.Arm64 : UpdateArch.X64);
-        if (target is null)
-            throw new Exception(Lang.Text("Update.Error.UnableToGetUpdate"));
-        if (File.Exists(latestPclPath)
-            && (Files.GetFileSha256(latestPclPath) ?? "") == (target.Sha256 ?? ""))
-        {
-            LauncherCommon.Log("[System] 最新版 PCL-CE-SKY 已存在，跳过下载");
-            return;
-        }
-
-        if ((Files.GetFileSha256(Basics.ExecutablePath) ?? "")
-            == (target.Sha256 ?? "")) // 正在使用的版本符合要求，直接拿来用
-        {
-            Files.CopyFile(Basics.ExecutablePath, latestPclPath);
-            return;
-        }
-
-        var loaders = remoteServer.GetDownloadLoader(
-            UpdateSourceChannel.Stable,
-            SystemInfo.IsArm64System ? UpdateArch.Arm64 : UpdateArch.X64,
-            latestPclPath);
-        var loader =
-            new Loading.LoaderCombo<int>(Lang.Text("Update.Task.DownloadLatestStable"), loaders)
-            {
-                DisplayNameFactory = () => Lang.Text("Update.Task.DownloadLatestStable")
-            };
-        loader.Start();
-        loader.WaitForExit();
-    }
-
     private static void LoadOnlineInfo()
     {
-        if (OnlineUpdateEnabled)
-        {
-            ScheduleBasedOnConfig();
-            AnnouncementService.Load();
-            return;
-        }
-
         CheckOnlineUpdateOnStartup();
     }
 
@@ -405,47 +158,6 @@ public static class UpdateManager
 
         return !DateTimeOffset.TryParse(last, out var time)
             || DateTimeOffset.Now - time >= TimeSpan.FromDays(15);
-    }
-
-    private static void ScheduleBasedOnConfig()
-    {
-        if (!SupportsInAppUpdate)
-        {
-            if (Config.Update.UpdateMode == LauncherAutoUpdateBehavior.Disable)
-            {
-                LauncherCommon.Log("[Update] 更新设置: 不自动检查更新");
-                return;
-            }
-
-            // 当前更新策略不支持应用内安装，只检测并提示。
-            LauncherCommon.Log("[Update] 当前平台仅检查更新，不自动下载");
-            UpdateStart(UpdateEnums.UpdateType.PromptOnly);
-            return;
-        }
-
-        switch (Config.Update.UpdateMode)
-        {
-            case LauncherAutoUpdateBehavior.DownloadAndInstall:
-                LauncherCommon.Log("[Update] 更新设置: 自动下载并安装更新");
-                if (GetVersionStatus() != UpdateEnums.VersionStatus.Latest)
-                    UpdateStart(UpdateEnums.UpdateType.Silent);
-                break;
-
-            case LauncherAutoUpdateBehavior.DownloadAndAnnounce:
-                LauncherCommon.Log("[Update] 更新设置: 自动下载并提示更新");
-                UpdateStart(UpdateEnums.UpdateType.DownloadAndPrompt);
-                break;
-
-            case LauncherAutoUpdateBehavior.AnnounceOnly:
-                LauncherCommon.Log("[Update] 更新设置: 提示更新");
-                UpdateStart(UpdateEnums.UpdateType.PromptOnly);
-                break;
-
-            case LauncherAutoUpdateBehavior.Disable:
-            default:
-                LauncherCommon.Log("[Update] 更新设置: 不自动检查更新");
-                return;
-        }
     }
 
     /// <summary>展示社区版提示</summary>

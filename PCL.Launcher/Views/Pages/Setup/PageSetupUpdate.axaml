@@ -17,14 +17,6 @@
                     <TextBlock Margin="0,14,0,0"
                                TextWrapping="Wrap"
                                Text="{loc:Loc Setup.Update.Auto.Description}" />
-                    <TextBlock Margin="0,14,0,0"
-                               TextWrapping="Wrap"
-                               Text="{loc:Loc Setup.Update.Channel.Address}" />
-                    <TextBlock x:Name="TxtAddress"
-                               Margin="0,4,0,0"
-                               FontSize="12"
-                               Foreground="{DynamicResource ColorBrush2}"
-                               TextWrapping="Wrap" />
                     <TextBlock x:Name="TxtStatus"
                                Margin="0,14,0,0"
                                TextWrapping="Wrap" />

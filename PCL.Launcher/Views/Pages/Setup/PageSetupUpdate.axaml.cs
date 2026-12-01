@@ -26,7 +26,6 @@ public partial class PageSetupUpdate : MyPageRight
             "Setup.Update.Disabled.Current",
             LauncherCommon.VersionBaseName,
             LauncherCommon.VersionCode);
-        TxtAddress.Text = LauncherInfo.UpdateCheckUrl;
         TxtStatus.Text = "";
 
         BtnCheck.Click += BtnCheck_Click;
