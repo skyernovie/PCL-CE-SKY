@@ -63,9 +63,9 @@ public partial class PageSetupUpdate : MyPageRight
                     return;
                 case OnlineUpdateState.NetworkError:
                 case OnlineUpdateState.InvalidData:
-                    TxtStatus.Text = string.IsNullOrWhiteSpace(result.Message)
-                        ? Lang.Text("Setup.Update.Channel.Failed")
-                        : Lang.Text("Setup.Update.Auto.CheckFailed", result.Message);
+                    if (!string.IsNullOrWhiteSpace(result.Message))
+                        LauncherCommon.Log($"[Update] 检查更新失败：{result.Message}", LauncherLogLevel.Debug);
+                    TxtStatus.Text = Lang.Text("Setup.Update.Auto.CheckFailed");
                     return;
             }
 

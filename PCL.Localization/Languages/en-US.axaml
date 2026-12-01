@@ -3411,12 +3411,12 @@
     <sys:String x:Key="Setup.Update.Channel.Failed">Check failed: the update check address is unreachable, so there is no online update available right now. Please send the log to the author at zhcool520@qq.com.</sys:String>
     <sys:String x:Key="Setup.Update.Channel.Home">Open GitHub download</sys:String>
     <sys:String x:Key="Setup.Update.Channel.NewVersion">New version %VERSION% (%VERSIONCODE%) found. Automatic replacement is not supported, please download it from GitHub Releases and replace the files manually</sys:String>
-    <sys:String x:Key="Setup.Update.Channel.OfflineNotice">If the update check address does not open, there is no online update; in that case send the log straight to the author at zhcool520@qq.com.</sys:String>
+    <sys:String x:Key="Setup.Update.Channel.OfflineNotice">The package is downloaded to a temporary folder, verified, then automatically replaces the current program; restart to apply.</sys:String>
     <sys:String x:Key="Setup.Update.Simple.Title">Online update</sys:String>
     <sys:String x:Key="Setup.Update.Channel.UpToDate">You are on the latest version</sys:String>
     <sys:String x:Key="Setup.Update.Auto.Description">Checking for updates reads the version manifest from the server; when a newer build is found you can download, verify and replace the current program directly.</sys:String>
     <sys:String x:Key="Setup.Update.Auto.Checking">Checking for updates...</sys:String>
-    <sys:String x:Key="Setup.Update.Auto.CheckFailed">Check failed: {0}. If the homepage also fails to open, there is no online update service right now; send your log to zhcool520@qq.com.</sys:String>
+    <sys:String x:Key="Setup.Update.Auto.CheckFailed">Check failed. Please check your network, or get the update from the homepage</sys:String>
     <sys:String x:Key="Setup.Update.Auto.NoRelease">The server has not published a release yet, so there is no online update.</sys:String>
     <sys:String x:Key="Setup.Update.Auto.UpToDate">You are already on the latest version.</sys:String>
     <sys:String x:Key="Setup.Update.Auto.NewVersion">New version {0} (build {1}) available</sys:String>
@@ -3430,11 +3430,6 @@
     <sys:String x:Key="Setup.Update.Auto.ApplyFailed">Failed to replace the program: {0}. You can download it manually from the homepage and overwrite the file.</sys:String>
     <sys:String x:Key="Setup.Update.Auto.ChangelogTitle">Changelog</sys:String>
     <sys:String x:Key="Setup.Update.Disabled.Current">Current version: {0} ({1})</sys:String>
-    <sys:String x:Key="Setup.Update.Disabled.Description">Online updates are disabled in this branch, and new versions are no longer checked automatically. To see whether a newer build exists, open the release sites below.</sys:String>
-    <sys:String x:Key="Setup.Update.Disabled.OfflineNotice">If neither site opens, there is no online update available right now (the site or the network is unavailable). In that case please send the log to the author at zhcool520@qq.com; the log folder can be opened in Settings → Logs.</sys:String>
-    <sys:String x:Key="Setup.Update.Disabled.OpenBomodSite">Open bomod.cn/PCL</sys:String>
-    <sys:String x:Key="Setup.Update.Disabled.OpenPclSite">Open zhcool.xyz/PCL</sys:String>
-    <sys:String x:Key="Setup.Update.Disabled.Title">Online updates are disabled</sys:String>
     <sys:String x:Key="Setup.Update.CheckFailed">Failed to check for updates</sys:String>
     <sys:String x:Key="Setup.Update.Checking">Checking for updates...</sys:String>
     <sys:String x:Key="Setup.Update.DotNetMissing.DownloadRuntime">Download .NET {0} Runtime</sys:String>

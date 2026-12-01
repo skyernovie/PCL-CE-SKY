@@ -3344,12 +3344,12 @@
     <sys:String x:Key="Setup.Update.Channel.Failed">檢查失敗：更新檢查位址打不開，代表目前沒有線上更新功能。請把日誌寄到作者信箱 zhcool520@qq.com。</sys:String>
     <sys:String x:Key="Setup.Update.Channel.Home">開啟 GitHub 下載</sys:String>
     <sys:String x:Key="Setup.Update.Channel.NewVersion">發現新版本 %VERSION%（%VERSIONCODE%）。目前不支援自動更新替換，請前往 GitHub Releases 手動下載並替換檔案</sys:String>
-    <sys:String x:Key="Setup.Update.Channel.OfflineNotice">如果更新檢查位址打不開，就代表沒有線上更新功能，此時請直接把日誌寄到作者信箱 zhcool520@qq.com。</sys:String>
+    <sys:String x:Key="Setup.Update.Channel.OfflineNotice">更新包會先下載到暫存目錄，校驗通過後自動替換目前程式，重新啟動後生效。</sys:String>
     <sys:String x:Key="Setup.Update.Simple.Title">線上更新</sys:String>
     <sys:String x:Key="Setup.Update.Channel.UpToDate">已是最新版本</sys:String>
     <sys:String x:Key="Setup.Update.Auto.Description">檢查更新會讀取伺服器上的版本清單；發現新版本後可直接下載、校驗並替換目前程式。</sys:String>
     <sys:String x:Key="Setup.Update.Auto.Checking">正在檢查更新……</sys:String>
-    <sys:String x:Key="Setup.Update.Auto.CheckFailed">檢查失敗：{0}。如果首頁也打不開，表示目前沒有線上更新功能，請把日誌寄到作者信箱 zhcool520@qq.com。</sys:String>
+    <sys:String x:Key="Setup.Update.Auto.CheckFailed">檢查失敗，請檢查網路，或者到首頁取得更新方式</sys:String>
     <sys:String x:Key="Setup.Update.Auto.NoRelease">伺服器還沒有發佈可用版本，暫無線上更新。</sys:String>
     <sys:String x:Key="Setup.Update.Auto.UpToDate">目前已是最新版本。</sys:String>
     <sys:String x:Key="Setup.Update.Auto.NewVersion">發現新版本 {0}（版本序號 {1}）</sys:String>
@@ -3363,11 +3363,6 @@
     <sys:String x:Key="Setup.Update.Auto.ApplyFailed">替換程式失敗：{0}。可到首頁手動下載後覆蓋。</sys:String>
     <sys:String x:Key="Setup.Update.Auto.ChangelogTitle">更新紀錄</sys:String>
     <sys:String x:Key="Setup.Update.Disabled.Current">目前版本：{0}（{1}）</sys:String>
-    <sys:String x:Key="Setup.Update.Disabled.Description">本分支已關閉啟動器的線上更新，也不會自動檢查新版本。需要確認有沒有新版本時，請開啟下面的網站查看發佈頁。</sys:String>
-    <sys:String x:Key="Setup.Update.Disabled.OfflineNotice">如果這兩個網站都打不開，就代表目前沒有線上更新功能（網站或網路不可用）。此時請把日誌寄到作者信箱 zhcool520@qq.com，日誌可以在「設定 → 日誌」中開啟資料夾取得。</sys:String>
-    <sys:String x:Key="Setup.Update.Disabled.OpenBomodSite">開啟 bomod.cn/PCL</sys:String>
-    <sys:String x:Key="Setup.Update.Disabled.OpenPclSite">開啟 zhcool.xyz/PCL</sys:String>
-    <sys:String x:Key="Setup.Update.Disabled.Title">線上更新已關閉</sys:String>
     <sys:String x:Key="Setup.Update.CheckFailed">檢查更新時出錯</sys:String>
     <sys:String x:Key="Setup.Update.Checking">正在檢查更新...</sys:String>
     <sys:String x:Key="Setup.Update.DotNetMissing.DownloadRuntime">下載 .NET {0} 執行時</sys:String>

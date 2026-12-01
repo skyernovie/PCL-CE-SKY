@@ -10,7 +10,7 @@ namespace PCL;
 
 public static class UpdateManager
 {
-    /// <summary>个人分支已关闭在线更新：启动时不做更新检查，更新页改为引导到发布网站。</summary>
+    /// <summary>启动时不做自动更新检查：只保留更新页里的手动检查与下载替换。</summary>
     public const bool OnlineUpdateEnabled = false;
 
     public static bool isUpdateWaitingRestart;
@@ -332,7 +332,7 @@ public static class UpdateManager
     {
         if (!OnlineUpdateEnabled)
         {
-            LauncherCommon.Log("[Update] 个人分支已关闭在线更新，跳过启动时的更新检查");
+            LauncherCommon.Log("[Update] 启动时不自动检查更新，仅更新页可手动检查");
             return;
         }
 
