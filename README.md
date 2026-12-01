@@ -64,4 +64,8 @@ dotnet publish PCL.Launcher/PCL.Launcher.csproj -c Release -r win-x64 -p:Platfor
 - `PCL.Launcher/` 与 `PCL.Launcher.Core/` 使用仓库内附的自定义许可证（见 [LICENCE](PCL.Launcher.Core/LICENCE)）
 - 其余目录使用 [Apache License 2.0](LICENSE)
 
+## 版权声明
+
+本版本基于 **PCL 社区版（PCL CE）** 整理，遵循其许可证与相关规定。本版只通过 `https://github.com/skyernovie/PCL-CE-SKY` 发布；**如果你在其他地方看到本版本，那一定是未经授权的泄露，与本项目无关。**
+
 本项目基于 PCL 及 PCL CE 的开源代码整理，非 Minecraft 官方产品，与 Mojang、Microsoft 无关联。版权、许可与法律信息请查看原始项目：`https://github.com/Meloong-Git/PCL`、`https://github.com/PCL-Community/PCL-CE`。

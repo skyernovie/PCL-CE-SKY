@@ -2512,7 +2512,7 @@
     <sys:String x:Key="Setup.About.Personal.Feedback">回饋與日誌</sys:String>
     <sys:String x:Key="Setup.About.Personal.FeedbackText">遇到問題請把日誌寄到 zhcool520@qq.com。日誌可以在「設定 → 日誌」中開啟資料夾後找到，檔名形如 Launch-xxx.log；沒有日誌很難定位問題。</sys:String>
     <sys:String x:Key="Setup.About.Personal.Notice">這是主播群友自用特供版，並非官方版本</sys:String>
-    <sys:String x:Key="Setup.About.Personal.LeakNote">本啟動器是主播「天真SkyerNovie」與群友自用的特供版本，基於 PCL CE 整理，程式碼公開在 GitHub（skyernovie/PCL-CE-SKY）。它不是官方發布，請不要當作官方版本傳播。</sys:String>
+    <sys:String x:Key="Setup.About.Personal.LeakNote">本啟動器是主播「天真SkyerNovie」與群友自用的特供版本，基於 PCL 社群版（PCL CE）整理，並遵循其相關授權規定。它只透過 GitHub（skyernovie/PCL-CE-SKY）發布；如果你在其他地方看到它，那一定是未經授權的洩露，與本專案無關。</sys:String>
     <sys:String x:Key="Setup.About.Personal.OriginText">本啟動器基於 PCL（Plain Craft Launcher）與 PCL CE 的開原始碼修改，與這兩個專案及其團隊無關，也不代表官方立場。&#xA;PCL：https://github.com/Meloong-Git/PCL&#xA;PCL CE：https://github.com/PCL-Community/PCL-CE&#xA;想看版權聲明、法律資訊與授權資訊，請查看上面兩個原始專案的說明與倉庫，本啟動器不再重複展示。</sys:String>
     <sys:String x:Key="Setup.About.Personal.OriginTitle">原始專案與版權資訊</sys:String>
     <sys:String x:Key="Setup.About.Personal.Text">作者本人不會開發新功能，因此不承諾功能更新、問題修復與技術支援；聯機功能與聯機大廳已從本分支移除，語言切換功能暫不開發。</sys:String>
