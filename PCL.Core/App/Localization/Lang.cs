@@ -48,6 +48,8 @@ public static class Lang
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
+        if (CustomLanguage.TryGetText(key, out var customText))
+            return customText;
         if (ApplicationRuntime.GetService<ILocalizationBackend>()?.TryFindResource(key) is { } text)
             return text;
         if (_LifecycleSafeFindResource(key) is string fallbackText)

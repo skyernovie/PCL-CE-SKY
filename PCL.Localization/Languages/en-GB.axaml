@@ -2759,6 +2759,17 @@
 
     <sys:String x:Key="Setup.Language.CardTitle">Language</sys:String>
     <sys:String x:Key="Setup.Language.NotDeveloped">The language switcher is not being developed for now. The options on this page are placeholders and will not take effect.</sys:String>
+    <sys:String x:Key="Setup.Language.Export">Export language file</sys:String>
+    <sys:String x:Key="Setup.Language.Export.Title">Choose where to save the language file</sys:String>
+    <sys:String x:Key="Setup.Language.Export.Success">Language file exported.</sys:String>
+    <sys:String x:Key="Setup.Language.Export.Failed">Failed to export the language file.</sys:String>
+    <sys:String x:Key="Setup.Language.Import">Import language file</sys:String>
+    <sys:String x:Key="Setup.Language.Import.Title">Choose a language file to import</sys:String>
+    <sys:String x:Key="Setup.Language.Import.Success">Custom language imported. Interface text has been updated.</sys:String>
+    <sys:String x:Key="Setup.Language.Import.Failed">Import failed: the file is not a valid language file.</sys:String>
+    <sys:String x:Key="Setup.Language.Custom.Remove">Remove custom language</sys:String>
+    <sys:String x:Key="Setup.Language.Custom.Remove.Success">Custom language removed.</sys:String>
+    <sys:String x:Key="Setup.Language.FileFilter">Language files (*.axaml)|*.axaml|All files (*.*)|*.*</sys:String>
     <sys:String x:Key="Setup.Language.Changed">Language settings updated</sys:String>
     <sys:String x:Key="Setup.Language.FormatCulture">Regional format</sys:String>
     <sys:String x:Key="Setup.Language.FormatCulture.Auto">Follow system regional format</sys:String>

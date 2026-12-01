@@ -68,6 +68,12 @@ public sealed partial class LocalizationService
     /// <summary>语言或展示格式更改后触发。</summary>
     public static event Action? LanguageChanged;
 
+    /// <summary>通知界面本地化绑定重新读取文案，用于自定义语言导入或移除后刷新。</summary>
+    public static void NotifyLanguageChanged()
+    {
+        LanguageChanged?.Invoke();
+    }
+
     [LifecycleStart]
     private static void _Start()
     {

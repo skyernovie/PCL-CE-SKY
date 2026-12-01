@@ -1,8 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Data;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using PCL.Core.App;
 using PCL.Core.App.Localization;
+using PCL.Core.UI;
 using PCL.Core.UI.Hints;
 using PCL.Navigation;
 using PCL.UI.Controls;
@@ -23,8 +25,9 @@ public partial class PageSetupLauncherLanguage : MyPageRight, ISetupResetPage
         ViewModel.ReloadRequested += OnReloadRequested;
         BtnTranslateWebsite.Click += (_, _) =>
             Basics.OpenPath("https://translate.pclc.cc/projects/pcl-ce/");
-        BtnSubmitPullRequest.Click += (_, _) =>
-            Basics.OpenPath("https://github.com/BOMODCN/PCL-CE/pulls");
+        BtnExportLanguage.Click += async (_, _) => await ExportLanguageAsync();
+        BtnImportLanguage.Click += async (_, _) => await ImportLanguageAsync();
+        BtnRemoveCustomLanguage.Click += (_, _) => RemoveCustomLanguage();
 
         Loaded += (_, _) =>
         {
@@ -92,6 +95,73 @@ public partial class PageSetupLauncherLanguage : MyPageRight, ISetupResetPage
     {
         if (_loaded)
             Dispatcher.UIThread.Post(Reload);
+    }
+
+    /// <summary>导出当前所选语言的内置语言文件。</summary>
+    private async Task ExportLanguageAsync()
+    {
+        try
+        {
+            var languageCode = (ComboUiLanguage.SelectedItem as MyComboBoxItem)?.Tag?.ToString();
+            if (string.IsNullOrWhiteSpace(languageCode)
+                || string.Equals(languageCode, LocalizationService.Auto, StringComparison.OrdinalIgnoreCase))
+                languageCode = LocalizationService.ResolveLanguage(LocalizationService.Auto).Code;
+
+            var savePath = await SystemDialogs.SelectSaveFileAsync(
+                Lang.Text("Setup.Language.Export.Title"),
+                $"{languageCode}.axaml",
+                Lang.Text("Setup.Language.FileFilter"),
+                Basics.ExecutableDirectory);
+            if (string.IsNullOrWhiteSpace(savePath)) return;
+
+            var assemblyName = typeof(LocalizationBackend).Assembly.GetName().Name;
+            await using var source = AssetLoader.Open(
+                new Uri($"avares://{assemblyName}/Localization/Languages/{languageCode}.axaml"));
+            await using var target = File.Create(savePath);
+            await source.CopyToAsync(target);
+            HintService.Show(Hints.Success(Lang.Text("Setup.Language.Export.Success")));
+            Basics.OpenPath(savePath);
+        }
+        catch (Exception ex)
+        {
+            LauncherCommon.Log(
+                ex,
+                "导出语言文件失败",
+                LauncherLogLevel.Msgbox,
+                userSummary: Lang.Text("Setup.Language.Export.Failed"));
+        }
+    }
+
+    /// <summary>导入用户自定义的语言文件并立即生效。</summary>
+    private async Task ImportLanguageAsync()
+    {
+        var filePath = await SystemDialogs.SelectFileAsync(
+            Lang.Text("Setup.Language.FileFilter"),
+            Lang.Text("Setup.Language.Import.Title"),
+            Basics.ExecutableDirectory);
+        if (string.IsNullOrWhiteSpace(filePath)) return;
+
+        try
+        {
+            CustomLanguage.Import(filePath);
+            LocalizationService.NotifyLanguageChanged();
+            HintService.Show(Hints.Success(Lang.Text("Setup.Language.Import.Success")));
+        }
+        catch (Exception ex)
+        {
+            LauncherCommon.Log(
+                ex,
+                "导入语言文件失败",
+                LauncherLogLevel.Msgbox,
+                userSummary: Lang.Text("Setup.Language.Import.Failed"));
+        }
+    }
+
+    private static void RemoveCustomLanguage()
+    {
+        CustomLanguage.Remove();
+        LocalizationService.NotifyLanguageChanged();
+        HintService.Show(Hints.Success(Lang.Text("Setup.Language.Custom.Remove.Success"), false));
     }
 
     private void ReloadLanguageCombo()

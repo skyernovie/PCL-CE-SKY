@@ -2832,6 +2832,17 @@
     <sys:String x:Key="Setup.Language.Banner.TranslateWebsite">前往翻译平台</sys:String>
     <sys:String x:Key="Setup.Language.CardTitle">语言</sys:String>
     <sys:String x:Key="Setup.Language.NotDeveloped">语言切换功能暂不开发，本页的选项暂时只是占位，改了也不会有实际效果。</sys:String>
+    <sys:String x:Key="Setup.Language.Export">导出语言文件</sys:String>
+    <sys:String x:Key="Setup.Language.Export.Title">选择语言文件的保存位置</sys:String>
+    <sys:String x:Key="Setup.Language.Export.Success">语言文件已导出。</sys:String>
+    <sys:String x:Key="Setup.Language.Export.Failed">导出语言文件失败。</sys:String>
+    <sys:String x:Key="Setup.Language.Import">导入语言文件</sys:String>
+    <sys:String x:Key="Setup.Language.Import.Title">选择要导入的语言文件</sys:String>
+    <sys:String x:Key="Setup.Language.Import.Success">已导入自定义语言文件，界面文案已更新。</sys:String>
+    <sys:String x:Key="Setup.Language.Import.Failed">导入失败：文件不是有效的语言文件。</sys:String>
+    <sys:String x:Key="Setup.Language.Custom.Remove">清除自定义语言</sys:String>
+    <sys:String x:Key="Setup.Language.Custom.Remove.Success">已清除自定义语言。</sys:String>
+    <sys:String x:Key="Setup.Language.FileFilter">语言文件(*.axaml)|*.axaml|所有文件(*.*)|*.*</sys:String>
     <sys:String x:Key="Setup.Language.Changed">语言设置已更新</sys:String>
     <sys:String x:Key="Setup.Language.FormatCulture">区域格式</sys:String>
     <sys:String x:Key="Setup.Language.FormatCulture.Auto">跟随系统区域格式</sys:String>

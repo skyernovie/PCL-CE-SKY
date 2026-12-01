@@ -2759,6 +2759,17 @@
 
     <sys:String x:Key="Setup.Language.CardTitle">語言</sys:String>
     <sys:String x:Key="Setup.Language.NotDeveloped">語言切換功能暫不開發，本頁的選項暫時只是佔位，改了也不會有實際效果。</sys:String>
+    <sys:String x:Key="Setup.Language.Export">匯出語言檔</sys:String>
+    <sys:String x:Key="Setup.Language.Export.Title">選擇語言檔的儲存位置</sys:String>
+    <sys:String x:Key="Setup.Language.Export.Success">語言檔已匯出。</sys:String>
+    <sys:String x:Key="Setup.Language.Export.Failed">匯出語言檔失敗。</sys:String>
+    <sys:String x:Key="Setup.Language.Import">匯入語言檔</sys:String>
+    <sys:String x:Key="Setup.Language.Import.Title">選擇要匯入的語言檔</sys:String>
+    <sys:String x:Key="Setup.Language.Import.Success">已匯入自訂語言檔，介面文字已更新。</sys:String>
+    <sys:String x:Key="Setup.Language.Import.Failed">匯入失敗：檔案不是有效的語言檔。</sys:String>
+    <sys:String x:Key="Setup.Language.Custom.Remove">清除自訂語言</sys:String>
+    <sys:String x:Key="Setup.Language.Custom.Remove.Success">已清除自訂語言。</sys:String>
+    <sys:String x:Key="Setup.Language.FileFilter">語言檔(*.axaml)|*.axaml|所有檔案(*.*)|*.*</sys:String>
     <sys:String x:Key="Setup.Language.Changed">語言設定已更新</sys:String>
     <sys:String x:Key="Setup.Language.FormatCulture">區域格式</sys:String>
     <sys:String x:Key="Setup.Language.FormatCulture.Auto">跟隨系統區域格式</sys:String>

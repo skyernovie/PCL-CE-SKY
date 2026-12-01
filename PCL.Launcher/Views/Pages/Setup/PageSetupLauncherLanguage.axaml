@@ -14,11 +14,6 @@
             <ui:MyCard Margin="0,15,0,10"
                        Title="{loc:Loc Setup.Language.CardTitle}">
                 <StackPanel Margin="25,40,25,15">
-                    <TextBlock Margin="0,0,0,12"
-                               FontWeight="Bold"
-                               TextWrapping="Wrap"
-                               Foreground="{DynamicResource ColorBrush1}"
-                               Text="{loc:Loc Setup.Language.NotDeveloped}" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"
@@ -135,15 +130,25 @@
                     <StackPanel Margin="0,10,0,0"
                                 HorizontalAlignment="Right"
                                 Orientation="Horizontal">
+                        <ui:MyIconTextButton x:Name="BtnExportLanguage"
+                                             Margin="0,0,7,0"
+                                             ColorType="Highlight"
+                                             SvgIcon="lucide/download"
+                                             Text="{loc:Loc Setup.Language.Export}" />
+                        <ui:MyIconTextButton x:Name="BtnImportLanguage"
+                                             Margin="0,0,7,0"
+                                             ColorType="Highlight"
+                                             SvgIcon="lucide/upload"
+                                             Text="{loc:Loc Setup.Language.Import}" />
+                        <ui:MyIconTextButton x:Name="BtnRemoveCustomLanguage"
+                                             Margin="0,0,7,0"
+                                             SvgIcon="lucide/trash-2"
+                                             Text="{loc:Loc Setup.Language.Custom.Remove}" />
                         <ui:MyIconTextButton x:Name="BtnTranslateWebsite"
                                              Margin="0,0,7,0"
                                              ColorType="Highlight"
                                              SvgIcon="lucide/globe"
                                              Text="{loc:Loc Setup.Language.Banner.TranslateWebsite}" />
-                        <ui:MyIconTextButton x:Name="BtnSubmitPullRequest"
-                                             Margin="0,0,7,0"
-                                             SvgIcon="lucide/git-pull-request-arrow"
-                                             Text="{loc:Loc Setup.Language.Banner.SubmitPullRequest}" />
                     </StackPanel>
                 </StackPanel>
             </ui:MyCard>
