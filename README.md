@@ -13,7 +13,7 @@
 ## 这个版本是什么
 
 - 它是主播「天真SkyerNovie」与群友自己用的特供版，基于 PCL CE 整理，与个人版同源但**代码独立维护**，不与人版共享编译产物。
-- 启动器在界面、窗口标题与产品信息中显示为 **PCL-CE-SKY**，构建产物仍为 `PCL.Launcher.exe`。
+- 启动器在界面、窗口标题与产品信息中显示为 **PCL-CE-SKY**，发布后成品 exe 也叫 `PCL-CE-SKY.exe`（程序集名仍是 `PCL.Launcher`，由发布脚本改名）。
 - 版本定位是自用：不对外发布、不做功能承诺，作者不会开发新功能。
 - 启动器自身的在线更新已关闭，也不支持自动替换：只在「软件更新」页做一次最简检查，有新版本会引导到 GitHub Releases 手动下载并替换文件。
 - 联机与联机大厅已从代码中移除，不会再上线。
@@ -51,13 +51,21 @@
 # 构建
 dotnet build "PCL Community Edition.slnx" -c Debug
 
-# 单文件发布（必须是这个样子，产物只有一个 exe）
+# 单文件发布并改名（推荐，一条命令搞定）
+powershell -ExecutionPolicy Bypass -File .\发布.ps1
+```
+
+`发布.ps1` 会执行 Release 构建 + 单文件发布，然后把产物命名为 **`PCL-CE-SKY.exe`** 放进 `PCL-CE-SKY 编译成品（Windows 版）`。
+
+程序集名仍是 `PCL.Launcher`（界面资源用 `avares://PCL.Launcher/` 定位，不能改），因此**只在发布阶段改文件名**。手工发布时用：
+
+```powershell
 dotnet publish PCL.Launcher/PCL.Launcher.csproj -c Release -r win-x64 -p:Platform=x64 `
   --no-self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
   -o "PCL-CE-SKY 编译成品（Windows 版）"
 ```
 
-输出目录里应当只有一个 `PCL.Launcher.exe`（外加 `LICENSE`、`LICENCE.PCL.Launcher.Core`），出现大量 `dll` 说明单文件参数没生效。
+输出目录里应当只有一个启动器 exe（外加 `LICENSE`、`LICENCE.PCL.Launcher.Core`），出现大量 `dll` 说明单文件参数没生效；手工发布后记得把 `PCL.Launcher.exe` 改名为 `PCL-CE-SKY.exe`。
 
 ## 许可证
 
