@@ -3446,6 +3446,12 @@
     <sys:String x:Key="Setup.Update.Auto.VerifyFailed">安装包校验失败，已删除临时文件。请重试，或到主页手动下载。</sys:String>
     <sys:String x:Key="Setup.Update.Auto.ApplyFailed">替换程序失败：{0}。可到主页手动下载后覆盖。</sys:String>
     <sys:String x:Key="Setup.Update.Auto.ChangelogTitle">更新日志</sys:String>
+    <sys:String x:Key="Setup.Update.Info.Current">当前版本</sys:String>
+    <sys:String x:Key="Setup.Update.Info.Latest">最新版本</sys:String>
+    <sys:String x:Key="Setup.Update.Info.PackageSize">更新包大小</sys:String>
+    <sys:String x:Key="Setup.Update.Info.PublishedAt">发布时间</sys:String>
+    <sys:String x:Key="Setup.Update.Info.Unknown">未知</sys:String>
+    <sys:String x:Key="Setup.Update.Info.VersionFormat">{0}（{1}）</sys:String>
     <sys:String x:Key="Setup.Update.Disabled.Current">当前版本：{0}（{1}）</sys:String>
     <sys:String x:Key="Setup.Update.CheckFailed">检查更新时出错</sys:String>
     <sys:String x:Key="Setup.Update.Checking">正在检查更新...</sys:String>

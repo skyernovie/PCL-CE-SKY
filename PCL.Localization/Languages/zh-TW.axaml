@@ -3379,6 +3379,12 @@
     <sys:String x:Key="Setup.Update.Auto.VerifyFailed">安裝包校驗失敗，已刪除暫存檔案。請重試，或到首頁手動下載。</sys:String>
     <sys:String x:Key="Setup.Update.Auto.ApplyFailed">替換程式失敗：{0}。可到首頁手動下載後覆蓋。</sys:String>
     <sys:String x:Key="Setup.Update.Auto.ChangelogTitle">更新紀錄</sys:String>
+    <sys:String x:Key="Setup.Update.Info.Current">目前版本</sys:String>
+    <sys:String x:Key="Setup.Update.Info.Latest">最新版本</sys:String>
+    <sys:String x:Key="Setup.Update.Info.PackageSize">更新檔大小</sys:String>
+    <sys:String x:Key="Setup.Update.Info.PublishedAt">發佈時間</sys:String>
+    <sys:String x:Key="Setup.Update.Info.Unknown">未知</sys:String>
+    <sys:String x:Key="Setup.Update.Info.VersionFormat">{0}（{1}）</sys:String>
     <sys:String x:Key="Setup.Update.Disabled.Current">目前版本：{0}（{1}）</sys:String>
     <sys:String x:Key="Setup.Update.CheckFailed">檢查更新時出錯</sys:String>
     <sys:String x:Key="Setup.Update.Checking">正在檢查更新...</sys:String>

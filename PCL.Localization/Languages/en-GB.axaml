@@ -3379,6 +3379,12 @@
     <sys:String x:Key="Setup.Update.Auto.VerifyFailed">Package verification failed and the temporary file was removed. Try again or download manually from the homepage.</sys:String>
     <sys:String x:Key="Setup.Update.Auto.ApplyFailed">Failed to replace the programme: {0}. You can download it manually from the homepage and overwrite the file.</sys:String>
     <sys:String x:Key="Setup.Update.Auto.ChangelogTitle">Changelog</sys:String>
+    <sys:String x:Key="Setup.Update.Info.Current">Current version</sys:String>
+    <sys:String x:Key="Setup.Update.Info.Latest">Latest version</sys:String>
+    <sys:String x:Key="Setup.Update.Info.PackageSize">Package size</sys:String>
+    <sys:String x:Key="Setup.Update.Info.PublishedAt">Published</sys:String>
+    <sys:String x:Key="Setup.Update.Info.Unknown">Unknown</sys:String>
+    <sys:String x:Key="Setup.Update.Info.VersionFormat">{0} ({1})</sys:String>
     <sys:String x:Key="Setup.Update.Disabled.Current">Current version: {0} ({1})</sys:String>
     <sys:String x:Key="Setup.Update.CheckFailed">Failed to check for updates</sys:String>
     <sys:String x:Key="Setup.Update.Checking">Checking for updates...</sys:String>

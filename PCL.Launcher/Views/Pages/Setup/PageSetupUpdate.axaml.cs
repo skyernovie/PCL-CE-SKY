@@ -22,10 +22,8 @@ public partial class PageSetupUpdate : MyPageRight
         Current = this;
         PanScroll = PanBack;
 
-        TxtVersion.Text = Lang.Text(
-            "Setup.Update.Disabled.Current",
-            LauncherCommon.VersionBaseName,
-            LauncherCommon.VersionCode);
+        RefreshVersionText();
+        ResetServerInfo();
         TxtStatus.Text = "";
 
         BtnCheck.Click += BtnCheck_Click;
@@ -65,6 +63,45 @@ public partial class PageSetupUpdate : MyPageRight
 
     public static PageSetupUpdate? Current { get; private set; }
 
+    private static string _VersionText()
+    {
+        return Lang.Text(
+            "Setup.Update.Info.VersionFormat",
+            LauncherCommon.VersionBaseName,
+            LauncherCommon.VersionCode);
+    }
+
+    private void RefreshVersionText()
+    {
+        TxtVersion.Text = _VersionText();
+    }
+
+    /// <summary>清空服务器版本、更新包大小与发布时间。</summary>
+    private void ResetServerInfo()
+    {
+        TxtLatest.Text = Lang.Text("Setup.Update.Info.Unknown");
+        TxtSize.Text = Lang.Text("Setup.Update.Info.Unknown");
+        TxtPublished.Text = Lang.Text("Setup.Update.Info.Unknown");
+    }
+
+    private void ShowServerInfo(OnlineUpdateManifest manifest)
+    {
+        TxtLatest.Text = Lang.Text("Setup.Update.Info.VersionFormat", manifest.Version, manifest.VersionCode);
+        TxtSize.Text = manifest.Size > 0
+            ? Lang.FileSize(manifest.Size)
+            : Lang.Text("Setup.Update.Info.Unknown");
+        TxtPublished.Text = FormatPublishedAt(manifest.PublishedAt);
+    }
+
+    private static string FormatPublishedAt(string publishedAt)
+    {
+        if (string.IsNullOrWhiteSpace(publishedAt))
+            return Lang.Text("Setup.Update.Info.Unknown");
+        return DateTimeOffset.TryParse(publishedAt, out var time)
+            ? Lang.Date(time.ToLocalTime())
+            : publishedAt;
+    }
+
     /// <summary>在线更新流程不再展示按钮，保留该入口避免更新流程调用时报错。</summary>
     public void SetUpdateButton(string textKey, bool enabled, params object?[] args)
     {
@@ -79,6 +116,7 @@ public partial class PageSetupUpdate : MyPageRight
         CardChangelog.IsVisible = false;
         BarProgress.IsVisible = false;
         _manifest = null;
+        ResetServerInfo();
         TxtStatus.Text = Lang.Text("Setup.Update.Auto.Checking");
 
         try
@@ -98,6 +136,7 @@ public partial class PageSetupUpdate : MyPageRight
             }
 
             var manifest = result.Manifest!;
+            ShowServerInfo(manifest);
             if (manifest.VersionCode <= LauncherCommon.VersionCode)
             {
                 TxtStatus.Text = Lang.Text("Setup.Update.Auto.UpToDate");
@@ -147,6 +186,7 @@ public partial class PageSetupUpdate : MyPageRight
 
             OnlineUpdateService.Apply(path);
             BarProgress.Value = 100;
+            BtnDownload.IsVisible = false;
             TxtStatus.Text = Lang.Text("Setup.Update.Auto.Ready");
             BtnRestart.IsVisible = true;
         }
@@ -207,6 +247,7 @@ public partial class PageSetupUpdate : MyPageRight
     public override void OnNavigatedTo(PageParameter? parameter)
     {
         PanBack.ScrollToHome();
+        RefreshVersionText();
     }
 
     public override void OnNavigatedFrom()
