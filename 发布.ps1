@@ -1,4 +1,4 @@
-﻿# 发布 PCL-CE-SKY 单文件成品
+﻿# 发布 PCL-CE-SKY 单文件成品，并生成后台发布填写表单
 # 用法：在 PCL-CE-SKY 目录执行  powershell -ExecutionPolicy Bypass -File .\发布.ps1
 #      需要指定输出目录时： -Out "D:\某个目录"
 
@@ -9,6 +9,80 @@ param(
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+function New-ReleaseForm {
+    param(
+        [string]$Product,
+        [string]$ProductKey,
+        [string]$ExePath,
+        [string]$FormPath,
+        [string]$ProjectRoot
+    )
+
+    $metaPath = Join-Path $ProjectRoot "PCL.Launcher\Resources\metadata.json"
+    $meta = Get-Content $metaPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $base = $meta.version.base
+    $suffix = $meta.version.suffix
+    $version = if ([string]::IsNullOrWhiteSpace($suffix)) { $base } else { "$base-$suffix" }
+    $code = [int]$meta.version.code
+    $nextCode = $code + 1
+
+    $file = Get-Item $ExePath
+    $size = $file.Length
+    $sizeMb = [math]::Round($size / 1MB, 2)
+    $hash = (Get-FileHash -Path $ExePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $name = $file.Name
+    $today = Get-Date -Format "yyyy-MM-dd"
+    $stamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+    $homeUrl = "https://bomod.cn/$ProductKey"
+
+    $md = @()
+    $md += "# 发布填写表单 · $Product"
+    $md += ""
+    $md += "> 由 ``发布.ps1`` 于 $stamp 自动生成，可直接把下面各段复制到 <https://bomod.cn/admin/> 对应面板。"
+    $md += "> 表单里的 versionCode 已按「当前代码内版本 + 1」给出，确认无误后照填，不要回退数字。"
+    $md += ""
+    $md += "## 一、后台字段"
+    $md += ""
+    $md += "| 字段 | 填写内容 |"
+    $md += "| --- | --- |"
+    $md += "| 版本号 version | ``$version`` |"
+    $md += "| 版本序号 versionCode | ``$nextCode``（代码内当前为 $code） |"
+    $md += "| 发布日期 publishedAt | ``$today`` |"
+    $md += "| 更新日志 changelog | 见下方「二、更新日志」 |"
+    $md += "| 安装包文件 | ``$name``（$sizeMb MB） |"
+    $md += "| 立即发布 | 勾选 |"
+    $md += ""
+    $md += "## 二、更新日志（复制粘贴）"
+    $md += ""
+    $md += '```text'
+    $md += "1. "
+    $md += "2. "
+    $md += '```'
+    $md += ""
+    $md += "## 三、待上传文件"
+    $md += ""
+    $md += "- 路径：``$ExePath``"
+    $md += "- 文件名：``$name``"
+    $md += "- 大小：$size 字节（$sizeMb MB）"
+    $md += "- SHA-256：``$hash``"
+    $md += ""
+    $md += "## 四、发布后自检"
+    $md += ""
+    $md += "| 检查项 | 期望值 |"
+    $md += "| --- | --- |"
+    $md += "| 清单地址 | $homeUrl/latest.json |"
+    $md += "| versionCode | $nextCode |"
+    $md += "| version | $version |"
+    $md += "| sha256 | ``$hash`` |"
+    $md += "| 下载地址 | $homeUrl/download/$name |"
+    $md += ""
+    $md += "浏览器打开清单地址核对，一致后再通知用户更新。"
+    $md += ""
+
+    Set-Content -Path $FormPath -Value $md -Encoding UTF8
+}
+
 Set-Location $root
 
 if ([string]::IsNullOrWhiteSpace($Out)) {
@@ -57,6 +131,11 @@ if (Test-Path $legacy) {
 
 Remove-Item $tmp -Recurse -Force
 
+New-ReleaseForm -Product "特供版 PCL-CE-SKY" -ProductKey "pclsky" -ExePath $target `
+    -FormPath (Join-Path $root "发布填写表单.md") -ProjectRoot $root
+
 Get-ChildItem $Out -File |
     Select-Object Name, @{ n = "MB"; e = { [math]::Round($_.Length / 1MB, 2) } }, LastWriteTime |
     Format-Table -AutoSize
+
+Write-Host "已生成发布填写表单：$root\发布填写表单.md" -ForegroundColor Green

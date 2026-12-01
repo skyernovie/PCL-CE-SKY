@@ -55,7 +55,16 @@ dotnet build "PCL Community Edition.slnx" -c Debug
 powershell -ExecutionPolicy Bypass -File .\发布.ps1
 ```
 
-`发布.ps1` 会执行 Release 构建 + 单文件发布，然后把产物命名为 **`PCL-CE-SKY.exe`** 放进 `PCL-CE-SKY 编译成品（Windows 版）`。
+`发布.ps1` 会执行 Release 构建 + 单文件发布，然后把产物命名为 **`PCL-CE-SKY.exe`** 放进 `PCL-CE-SKY 编译成品（Windows 版）`，并在仓库根目录生成 **`发布填写表单.md`**。
+
+**发布规则（每次构建都必须遵守）**
+
+1. 对外产物一律用 `发布.ps1` 生成单文件 `PCL-CE-SKY.exe`，不允许一堆 `dll` 的目录。
+2. 每次脚本运行后，必须把 `发布填写表单.md` 里的「更新日志」补完，再按表单填 `https://bomod.cn/admin/` 后台。
+3. 表单里的 `versionCode` 是「代码内版本 + 1」，严禁回退。
+4. 表单里的 `sha256` 必须与后台算出的值一致，否则客户端会拦下更新包。
+5. 只填特供版面板（`pclsky`），不要填到个人版面板；两版数据独立。
+6. 表单是自动生成物，不要手工改路径与哈希；改了代码就重新跑一次脚本再填后台。
 
 程序集名仍是 `PCL.Launcher`（界面资源用 `avares://PCL.Launcher/` 定位，不能改），因此**只在发布阶段改文件名**。手工发布时用：
 
