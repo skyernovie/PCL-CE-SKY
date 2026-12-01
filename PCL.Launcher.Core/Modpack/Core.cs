@@ -1,6 +1,7 @@
 ﻿using System.IO.Compression;
 using System.Text;
 using PCL.Core.App;
+using PCL.Core.App.IoC;
 using PCL.Core.App.Localization;
 using PCL.Core.IO;
 using PCL.Core.UI;
@@ -53,6 +54,7 @@ public static partial class Modpack
         {
             _ValidateModpackTargetPath(instanceName);
             archive = _ReadModpackArchive(file, out var packType, out var archiveBaseFolder);
+            _RejectGtnhIfNeeded(file, instanceName, archive);
             return _InstallDetectedModpack(
                 packType,
                 file,
@@ -67,6 +69,31 @@ public static partial class Modpack
         {
             archive?.Dispose();
         }
+    }
+
+    /// <summary>检测到 GTNH 整合包时提示用户并关闭启动器。</summary>
+    private static void _RejectGtnhIfNeeded(string file, string? instanceName, ZipArchive archive)
+    {
+        var isGtnh = _ContainsGtnh(file)
+                     || _ContainsGtnh(instanceName)
+                     || archive.Entries.Any(entry => _ContainsGtnh(entry.FullName));
+        if (!isGtnh) return;
+
+        LauncherCommon.Log($"[ModPack] 检测到 GTNH 整合包，已拒绝安装：{file}");
+        LauncherUi.Interaction?.ShowMessageBox(
+            "本启动器不支持安装该整合包。\n\n" +
+            "本来是可以支持的，但是由于部分神人恶心到我了，所以就不支持了。\n\n" +
+            "启动器将在 10 秒后关闭。",
+            "不受支持的整合包",
+            "我知道了",
+            isWarn: true);
+        Task.Delay(TimeSpan.FromSeconds(10)).ContinueWith(_ => Lifecycle.Shutdown());
+        throw new CancelledException();
+    }
+
+    private static bool _ContainsGtnh(string? text)
+    {
+        return !string.IsNullOrEmpty(text) && text.Contains("GTNH", StringComparison.OrdinalIgnoreCase);
     }
 
     private static void _ValidateModpackTargetPath(string? instanceName)
