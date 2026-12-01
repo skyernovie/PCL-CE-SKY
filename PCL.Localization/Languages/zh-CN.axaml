@@ -3412,6 +3412,12 @@
     <sys:String x:Key="Setup.Update.Channel.Home">打开 GitHub 下载</sys:String>
     <sys:String x:Key="Setup.Update.Channel.NewVersion">发现新版本 %VERSION%（%VERSIONCODE%）。当前不支持自动更新替换，请前往 GitHub Releases 手动下载并替换文件</sys:String>
     <sys:String x:Key="Setup.Update.Channel.OfflineNotice">更新包会先下载到临时目录，校验通过后自动替换当前程序，重启后生效。</sys:String>
+    <sys:String x:Key="Setup.Update.Frequency.Title">自动检查更新</sys:String>
+    <sys:String x:Key="Setup.Update.Frequency.Description">启动器启动时检查服务器上是否有新版本。发现新版本只在右下角提示，不会自动下载或替换，需要回到本页手动下载。</sys:String>
+    <sys:String x:Key="Setup.Update.Frequency.EveryStartup">每次开机检查更新</sys:String>
+    <sys:String x:Key="Setup.Update.Frequency.Biweekly">半个月检查一次</sys:String>
+    <sys:String x:Key="Setup.Update.Frequency.Never">不检查更新</sys:String>
+    <sys:String x:Key="Setup.Update.Auto.StartupFound">发现新版本 {0}，请到「设置 → 软件更新」下载更新</sys:String>
     <sys:String x:Key="Setup.Update.Simple.Title">在线更新</sys:String>
     <sys:String x:Key="Setup.Update.Channel.UpToDate">已是最新版本</sys:String>
     <sys:String x:Key="Setup.Update.Auto.Description">检查更新会读取服务器上的版本清单；发现新版本后可直接下载、校验并替换当前程序。</sys:String>

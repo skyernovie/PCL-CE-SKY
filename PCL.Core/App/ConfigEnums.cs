@@ -109,6 +109,21 @@ public enum LauncherTitleType
 }
 
 /// <summary>
+/// 启动器启动时检查更新的频率
+/// </summary>
+public enum LauncherUpdateCheckFrequency
+{
+    /// <summary>每次启动都检查。</summary>
+    EveryStartup = 0,
+
+    /// <summary>距离上次检查满半个月才检查。</summary>
+    Biweekly = 1,
+
+    /// <summary>不自动检查，只能手动点「检查更新」。</summary>
+    Never = 2
+}
+
+/// <summary>
 /// 正版（Microsoft）登录方式
 /// </summary>
 public enum MicrosoftLoginMethod

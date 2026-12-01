@@ -33,6 +33,35 @@ public partial class PageSetupUpdate : MyPageRight
         BtnDownload.Click += BtnDownload_Click;
         BtnRestart.Click += BtnRestart_Click;
         BtnHome.Click += (_, _) => Basics.OpenPath(LauncherInfo.HomeUrl);
+
+        switch (Config.Update.UpdateCheckFrequency)
+        {
+            case LauncherUpdateCheckFrequency.Biweekly:
+                BtnFrequencyBiweekly.Checked = true;
+                break;
+            case LauncherUpdateCheckFrequency.Never:
+                BtnFrequencyNever.Checked = true;
+                break;
+            default:
+                BtnFrequencyStartup.Checked = true;
+                break;
+        }
+
+        BtnFrequencyStartup.Check += (_, _) =>
+            SetFrequency(LauncherUpdateCheckFrequency.EveryStartup);
+        BtnFrequencyBiweekly.Check += (_, _) =>
+            SetFrequency(LauncherUpdateCheckFrequency.Biweekly);
+        BtnFrequencyNever.Check += (_, _) =>
+            SetFrequency(LauncherUpdateCheckFrequency.Never);
+    }
+
+    private static void SetFrequency(LauncherUpdateCheckFrequency frequency)
+    {
+        if (Config.Update.UpdateCheckFrequency == frequency)
+            return;
+
+        Config.Update.UpdateCheckFrequency = frequency;
+        LauncherCommon.Log($"[Update] 自动检查更新频率改为：{frequency}");
     }
 
     public static PageSetupUpdate? Current { get; private set; }

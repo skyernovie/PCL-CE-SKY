@@ -330,14 +330,81 @@ public static class UpdateManager
 
     private static void LoadOnlineInfo()
     {
-        if (!OnlineUpdateEnabled)
+        if (OnlineUpdateEnabled)
         {
-            LauncherCommon.Log("[Update] 启动时不自动检查更新，仅更新页可手动检查");
+            ScheduleBasedOnConfig();
+            AnnouncementService.Load();
             return;
         }
 
-        ScheduleBasedOnConfig();
-        AnnouncementService.Load();
+        CheckOnlineUpdateOnStartup();
+    }
+
+    /// <summary>
+    /// 按「设置 → 软件更新」里的频率，在后台静默检查一次服务器清单。
+    /// 只在发现新版本时提示，不会自动下载或替换。
+    /// </summary>
+    public static void CheckOnlineUpdateOnStartup()
+    {
+        var frequency = Config.Update.UpdateCheckFrequency;
+        if (frequency == LauncherUpdateCheckFrequency.Never)
+        {
+            LauncherCommon.Log("[Update] 更新设置: 不检查更新");
+            return;
+        }
+
+        if (frequency == LauncherUpdateCheckFrequency.Biweekly && !IsBiweeklyCheckDue())
+        {
+            LauncherCommon.Log("[Update] 更新设置: 半个月检查一次，距上次检查未满半个月，本次跳过");
+            return;
+        }
+
+        LauncherCommon.RunInNewThread(() =>
+        {
+            try
+            {
+                var result = OnlineUpdateService.CheckAsync(OnlineUpdateService.CheckUrl)
+                    .GetAwaiter()
+                    .GetResult();
+
+                switch (result.State)
+                {
+                    case OnlineUpdateState.NoRelease:
+                        LauncherCommon.Log("[Update] 启动检查：服务器暂无可用版本", LauncherLogLevel.Debug);
+                        return;
+                    case OnlineUpdateState.NetworkError:
+                    case OnlineUpdateState.InvalidData:
+                        // 网络异常不打扰用户，也不刷新检查时间，下次启动会重试
+                        LauncherCommon.Log($"[Update] 启动检查失败：{result.Message}", LauncherLogLevel.Debug);
+                        return;
+                }
+
+                States.System.UpdateLastCheck = DateTimeOffset.Now.ToString("O");
+
+                var manifest = result.Manifest!;
+                if (manifest.VersionCode <= LauncherCommon.VersionCode)
+                    return;
+
+                LauncherCommon.Log($"[Update] 启动检查发现新版本：{manifest.Version}（{manifest.VersionCode}）");
+                LauncherCommon.RunInUi(() => UpdateUi.Current?.ShowHint(
+                    Lang.Text("Setup.Update.Auto.StartupFound", manifest.Version)));
+            }
+            catch (Exception ex)
+            {
+                LauncherCommon.Log($"[Update] 启动检查异常：{ex.Message}", LauncherLogLevel.Debug);
+            }
+        }, "Update-Check");
+    }
+
+    /// <summary>半个月检查一次时，判断距上次成功检查是否已满 15 天。</summary>
+    private static bool IsBiweeklyCheckDue()
+    {
+        var last = States.System.UpdateLastCheck;
+        if (string.IsNullOrWhiteSpace(last))
+            return true;
+
+        return !DateTimeOffset.TryParse(last, out var time)
+            || DateTimeOffset.Now - time >= TimeSpan.FromDays(15);
     }
 
     private static void ScheduleBasedOnConfig()

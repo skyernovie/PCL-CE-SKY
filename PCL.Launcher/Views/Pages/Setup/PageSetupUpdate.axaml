@@ -85,6 +85,32 @@
                 </StackPanel>
             </ui:MyCard>
 
+            <ui:MyCard Margin="0,15,0,0"
+                       Title="{loc:Loc Setup.Update.Frequency.Title}">
+                <StackPanel Margin="20,40,20,20">
+                    <TextBlock TextWrapping="Wrap"
+                               Text="{loc:Loc Setup.Update.Frequency.Description}" />
+                    <StackPanel Margin="0,16,0,0"
+                                Spacing="10">
+                        <ui:MyRadioButton x:Name="BtnFrequencyStartup"
+                                          GroupName="UpdateFrequency"
+                                          ColorType="Highlight"
+                                          HorizontalAlignment="Left"
+                                          Text="{loc:Loc Setup.Update.Frequency.EveryStartup}" />
+                        <ui:MyRadioButton x:Name="BtnFrequencyBiweekly"
+                                          GroupName="UpdateFrequency"
+                                          ColorType="Highlight"
+                                          HorizontalAlignment="Left"
+                                          Text="{loc:Loc Setup.Update.Frequency.Biweekly}" />
+                        <ui:MyRadioButton x:Name="BtnFrequencyNever"
+                                          GroupName="UpdateFrequency"
+                                          ColorType="Highlight"
+                                          HorizontalAlignment="Left"
+                                          Text="{loc:Loc Setup.Update.Frequency.Never}" />
+                    </StackPanel>
+                </StackPanel>
+            </ui:MyCard>
+
             <ui:MyCard x:Name="CardChangelog"
                        Margin="0,15,0,10"
                        IsVisible="False"

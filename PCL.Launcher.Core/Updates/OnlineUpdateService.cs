@@ -47,6 +47,9 @@ public sealed record OnlineUpdateCheckResult(
 /// </summary>
 public static class OnlineUpdateService
 {
+    /// <summary>本版本的更新清单地址，界面的地址展示与启动时静默检查都从这里取。</summary>
+    public const string CheckUrl = "https://bomod.cn/pclsky/latest.json";
+
     public const string TempFolderName = "PCL-CE-Update";
 
     public static string TempFolder => Path.Combine(Path.GetTempPath(), TempFolderName);

@@ -255,6 +255,11 @@ public static partial class States
         /// </summary>
         [ConfigItem<int>("SystemLastVersionReg", 0, ConfigSource.SharedEncrypt)] public partial int LastVersion { get; set; }
 
+        /// <summary>
+        /// 上次自动检查更新的时间（ISO 8601，空表示从未检查）。
+        /// </summary>
+        [ConfigItem<string>("SystemUpdateLastCheck", "")] public partial string UpdateLastCheck { get; set; }
+
         // [ConfigItem<int>("SystemHighestSavedBetaVersionReg", 0, ConfigSource.SharedEncrypt)] public partial int LastSavedBetaVersion { get; set; }
 
         /// <summary>

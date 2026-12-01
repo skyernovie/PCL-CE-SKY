@@ -3345,6 +3345,12 @@
     <sys:String x:Key="Setup.Update.Channel.Home">Open GitHub download</sys:String>
     <sys:String x:Key="Setup.Update.Channel.NewVersion">New version %VERSION% (%VERSIONCODE%) found. Automatic replacement is not supported, please download it from GitHub Releases and replace the files manually</sys:String>
     <sys:String x:Key="Setup.Update.Channel.OfflineNotice">The package is downloaded to a temporary folder, verified, then automatically replaces the current programme; restart to apply.</sys:String>
+    <sys:String x:Key="Setup.Update.Frequency.Title">Automatic update check</sys:String>
+    <sys:String x:Key="Setup.Update.Frequency.Description">Checks the server for a new version when the launcher starts. A new version only shows a notification in the corner; nothing is downloaded or replaced automatically, so use this page to download it manually.</sys:String>
+    <sys:String x:Key="Setup.Update.Frequency.EveryStartup">Check on every launch</sys:String>
+    <sys:String x:Key="Setup.Update.Frequency.Biweekly">Check once every two weeks</sys:String>
+    <sys:String x:Key="Setup.Update.Frequency.Never">Never check</sys:String>
+    <sys:String x:Key="Setup.Update.Auto.StartupFound">New version {0} is available. Go to Settings → Software Update to download it.</sys:String>
     <sys:String x:Key="Setup.Update.Simple.Title">Online update</sys:String>
     <sys:String x:Key="Setup.Update.Channel.UpToDate">You are on the latest version</sys:String>
     <sys:String x:Key="Setup.Update.Auto.Description">Checking for updates reads the version manifest from the server; when a newer build is found you can download, verify and replace the current programme directly.</sys:String>

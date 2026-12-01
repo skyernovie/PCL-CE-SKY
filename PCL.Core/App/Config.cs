@@ -118,6 +118,11 @@ public static partial class Config
         [ConfigItem<LauncherAutoUpdateBehavior>("SystemSystemUpdate", LauncherAutoUpdateBehavior.DownloadAndAnnounce, ConfigSource.Local)] public partial LauncherAutoUpdateBehavior UpdateMode { get; set; }
 
         /// <summary>
+        /// 启动时检查更新的频率。
+        /// </summary>
+        [ConfigItem<LauncherUpdateCheckFrequency>("SystemUpdateCheckFrequency", LauncherUpdateCheckFrequency.EveryStartup, ConfigSource.Local)] public partial LauncherUpdateCheckFrequency UpdateCheckFrequency { get; set; }
+
+        /// <summary>
         /// 更新分支。
         /// </summary>
         [ConfigItem<UpdateChannel>("SystemUpdateChannel", UpdateChannel.Release, ConfigSource.Local)] public partial UpdateChannel UpdateChannel { get; set; }

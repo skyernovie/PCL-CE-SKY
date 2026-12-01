@@ -10,7 +10,7 @@ public static class LauncherInfo
 
     public const string LatestJsonPath = "/latest.json";
 
-    public const string UpdateCheckUrl = HomeUrl + LatestJsonPath;
+    public const string UpdateCheckUrl = OnlineUpdateService.CheckUrl;
 
     /// <summary>主播网站。</summary>
     public const string StreamerUrl = "https://skyernovie.cn/";
