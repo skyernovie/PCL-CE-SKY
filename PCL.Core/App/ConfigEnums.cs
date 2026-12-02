@@ -1,6 +1,24 @@
 namespace PCL.Core.App;
 
 /// <summary>
+/// 联机协议偏好
+/// </summary>
+public enum LinkProtocolPreference
+{
+    Tcp,
+    Udp
+}
+
+/// <summary>
+/// 联机中继行为
+/// </summary>
+public enum LinkRelayBehavior
+{
+    Default = 0,
+    ForceRelay = 1
+}
+
+/// <summary>
 /// 文件下载使用的 HTTP 协议模式。
 /// </summary>
 public enum DownloadHttpMode

@@ -1,0 +1,186 @@
+<ui:MyPageRight xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:PCL"
+                xmlns:ui="using:PCL.UI.Controls"
+                xmlns:loc="using:PCL.Core.UI"
+                x:DataType="vm:PageLinkIpv6ViewModel"
+                x:CompileBindings="True"
+                x:Class="PCL.Views.Pages.Link.PageLinkIpv6">
+    <ui:MyScrollViewer x:Name="PanContent"
+                       HorizontalScrollBarVisibility="Disabled"
+                       VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="10"
+                    Orientation="Vertical">
+
+            <ui:MyCard Margin="10"
+                       Title="{loc:Loc Link.Ipv6.Status.Title}">
+                <StackPanel Margin="10,35,10,12"
+                            Orientation="Vertical">
+                    <ui:MyHint x:Name="HintStatus"
+                               Margin="0,0,0,12"
+                               Text="{Binding StatusHint}"
+                               Theme="Blue" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   VerticalAlignment="Center"
+                                   FontSize="15"
+                                   FontWeight="Bold"
+                                   Text="{Binding StatusText}"
+                                   TextWrapping="Wrap" />
+                        <ui:MyButton x:Name="BtnReprobe"
+                                     Grid.Column="1"
+                                     Height="30"
+                                     Margin="12,0,0,0"
+                                     TextPadding="12,0"
+                                     IsEnabled="{Binding !IsDetecting}"
+                                     Text="{loc:Loc Link.Ipv6.Probe.Start}" />
+                    </Grid>
+                    <ui:MyHint Margin="0,12,0,0"
+                               IsVisible="{Binding RouterHintVisible}"
+                               Text="{loc:Loc Link.Ipv6.Probe.RouterHint}"
+                               Theme="Yellow" />
+                    <ui:MyHint Margin="0,12,0,0"
+                               IsVisible="{Binding DefaultOutboundBlocked}"
+                               Text="{loc:Loc Link.Ipv6.Firewall.OutboundBlocked}"
+                               Theme="Red" />
+                    <TextBlock Margin="0,12,0,0"
+                               LineHeight="20"
+                               IsVisible="{Binding ErrorVisible}"
+                               Foreground="{DynamicResource ColorBrushRedLight}"
+                               Text="{Binding Error}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:MyCard>
+
+            <ui:MyCard Margin="10"
+                       Title="{loc:Loc Link.Ipv6.Address.Title}"
+                       IsVisible="{Binding AddressListVisible}">
+                <StackPanel x:Name="PanAddresses"
+                            Margin="5,35,6,10" />
+            </ui:MyCard>
+            <ui:MyCard Margin="10"
+                       IsVisible="{Binding AddressListEmptyVisible}">
+                <TextBlock Margin="15,14"
+                           LineHeight="20"
+                           Opacity="0.7"
+                           Text="{loc:Loc Link.Ipv6.Address.Empty}"
+                           TextWrapping="Wrap" />
+            </ui:MyCard>
+
+            <ui:MyCard Margin="10"
+                       Title="{loc:Loc Link.Ipv6.Connection.Title}">
+                <StackPanel Margin="10,35,10,12"
+                            Orientation="Vertical">
+                    <Grid Height="28"
+                          ColumnDefinitions="*,120">
+                        <ui:MyComboBox x:Name="ComboAddress"
+                                       Grid.Column="0"
+                                       DisplayMemberBinding="{Binding Address}"
+                                       ItemsSource="{Binding Addresses}"
+                                       SelectedItem="{Binding SelectedAddress, Mode=TwoWay}"
+                                       HintText="{loc:Loc Link.Ipv6.Address.Empty}" />
+                        <ui:MyTextBox x:Name="TxtPort"
+                                      Grid.Column="1"
+                                      Margin="10,0,0,0"
+                                      MaxLength="5"
+                                      Text="{Binding Port, Mode=TwoWay}"
+                                      HintText="25565" />
+                    </Grid>
+                    <TextBlock Margin="0,8,0,0"
+                               IsVisible="{Binding PortInvalidVisible}"
+                               Foreground="{DynamicResource ColorBrushRedLight}"
+                               Text="{loc:Loc Link.Ipv6.Port.Invalid}" />
+                    <Border Margin="0,12,0,0"
+                            Padding="12,9"
+                            Background="{DynamicResource ColorBrushSemiTransparent}"
+                            CornerRadius="6">
+                        <TextBlock FontFamily="Consolas,Menlo,monospace"
+                                   FontSize="14"
+                                   Text="{Binding ConnectionAddress}"
+                                   TextWrapping="Wrap" />
+                    </Border>
+                    <ui:MyButton x:Name="BtnCopyConnection"
+                                 Margin="0,12,0,0"
+                                 Padding="13,8"
+                                 HorizontalAlignment="Left"
+                                 ColorType="Highlight"
+                                 IsEnabled="{Binding CanCopyConnection}"
+                                 Text="{loc:Loc Link.Ipv6.Connection.Copy}" />
+                    <TextBlock Margin="0,10,0,0"
+                               LineHeight="20"
+                               Opacity="0.7"
+                               Text="{loc:Loc Link.Ipv6.Connection.Hint}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:MyCard>
+
+            <ui:MyCard Margin="10"
+                       Title="{loc:Loc Link.Ipv6.Worlds.Title}">
+                <StackPanel Margin="10,35,10,12"
+                            Orientation="Vertical">
+                    <ui:MyButton x:Name="BtnScanWorlds"
+                                 Height="30"
+                                 HorizontalAlignment="Left"
+                                 TextPadding="12,0"
+                                 IsEnabled="{Binding !IsScanning}"
+                                 Text="{Binding ScanButtonText}" />
+                    <StackPanel x:Name="PanWorlds"
+                                Margin="0,10,0,0" />
+                    <TextBlock Margin="0,10,0,0"
+                               LineHeight="20"
+                               Opacity="0.7"
+                               IsVisible="{Binding WorldsEmptyVisible}"
+                               Text="{loc:Loc Link.Ipv6.Worlds.Empty}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,8,0,0"
+                               LineHeight="20"
+                               Opacity="0.7"
+                               Text="{loc:Loc Link.Ipv6.Worlds.Hint}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:MyCard>
+
+            <ui:MyCard Margin="10"
+                       Title="{loc:Loc Link.Ipv6.Firewall.Title}"
+                       IsVisible="{Binding FirewallCardVisible}">
+                <StackPanel Margin="10,35,10,12"
+                            Orientation="Vertical">
+                    <TextBlock LineHeight="20"
+                               Text="{loc:Loc Link.Ipv6.Firewall.Blocked}"
+                               TextWrapping="Wrap" />
+                    <ui:MyButton x:Name="BtnFixFirewall"
+                                 Margin="0,12,0,0"
+                                 Padding="13,8"
+                                 HorizontalAlignment="Left"
+                                 ColorType="Highlight"
+                                 IsEnabled="{Binding !FirewallFixing}"
+                                 Text="{Binding FixFirewallButtonText}" />
+                </StackPanel>
+            </ui:MyCard>
+
+            <ui:MyCard Margin="10"
+                       Title="{loc:Loc Link.Ipv6.Steps.Title}">
+                <StackPanel Margin="15,35,15,14"
+                            Orientation="Vertical">
+                    <TextBlock Margin="0,6"
+                               LineHeight="22"
+                               Text="{loc:Loc Link.Ipv6.Steps.Step1}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,6"
+                               LineHeight="22"
+                               Text="{loc:Loc Link.Ipv6.Steps.Step2}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,6"
+                               LineHeight="22"
+                               Text="{loc:Loc Link.Ipv6.Steps.Step3}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,12,0,0"
+                               LineHeight="20"
+                               Opacity="0.7"
+                               Text="{loc:Loc Link.Ipv6.Steps.Note}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:MyCard>
+        </StackPanel>
+    </ui:MyScrollViewer>
+</ui:MyPageRight>

@@ -44,7 +44,7 @@ public sealed class ToolsPageModule : IPageModule
             PageIds.Tools,
             "Main.Tab.Tools",
             "lucide/wrench",
-            3)
+            4)
         {
             IsVisible = () => HiddenFeatureState.ForceShow
                 || !Config.Preference.Hide.PageTools

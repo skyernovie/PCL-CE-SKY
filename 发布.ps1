@@ -25,7 +25,6 @@ function New-ReleaseForm {
     $suffix = $meta.version.suffix
     $version = if ([string]::IsNullOrWhiteSpace($suffix)) { $base } else { "$base-$suffix" }
     $code = [int]$meta.version.code
-    $nextCode = $code + 1
 
     $file = Get-Item $ExePath
     $size = $file.Length
@@ -40,14 +39,14 @@ function New-ReleaseForm {
     $md += "# 发布填写表单 · $Product"
     $md += ""
     $md += "> 由 ``发布.ps1`` 于 $stamp 自动生成，可直接把下面各段复制到 <https://bomod.cn/admin/> 对应面板。"
-    $md += "> 表单里的 versionCode 已按「当前代码内版本 + 1」给出，确认无误后照填，不要回退数字。"
+    $md += "> 表单里的 versionCode 与代码内版本一致，确认无误后照填，不要回退数字。"
     $md += ""
     $md += "## 一、后台字段"
     $md += ""
     $md += "| 字段 | 填写内容 |"
     $md += "| --- | --- |"
     $md += "| 版本号 version | ``$version`` |"
-    $md += "| 版本序号 versionCode | ``$nextCode``（代码内当前为 $code） |"
+    $md += "| 版本序号 versionCode | ``$code`` |"
     $md += "| 发布日期 publishedAt | ``$today`` |"
     $md += "| 更新日志 changelog | 见下方「二、更新日志」 |"
     $md += "| 安装包文件 | ``$name``（$sizeMb MB） |"
@@ -72,7 +71,7 @@ function New-ReleaseForm {
     $md += "| 检查项 | 期望值 |"
     $md += "| --- | --- |"
     $md += "| 清单地址 | $homeUrl/latest.json |"
-    $md += "| versionCode | $nextCode |"
+    $md += "| versionCode | $code |"
     $md += "| version | $version |"
     $md += "| sha256 | ``$hash`` |"
     $md += "| 下载地址 | $homeUrl/download/$name |"

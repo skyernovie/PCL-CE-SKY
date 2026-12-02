@@ -10,6 +10,7 @@ using PCL.Views.Pages;
 using PCL.Views.Pages.Download;
 using PCL.Views.Pages.Instance;
 using PCL.Views.Pages.Launch;
+using PCL.Views.Pages.Link;
 using PCL.Views.Pages.Log;
 using PCL.Views.Pages.Select;
 using PCL.Views.Pages.Setup;
@@ -53,6 +54,7 @@ public static class LauncherServiceRegistration
         services.AddTransient<PageDownloadLeft>();
         services.AddTransient<PageSetupLeft>();
         services.AddTransient<PageToolsLeft>();
+        services.AddTransient<PageLinkLeft>();
         services.AddTransient<PageInstanceLeft>();
         services.AddTransient<PageInstanceSavesLeft>();
         services.AddTransient<PageSelectLeft>();

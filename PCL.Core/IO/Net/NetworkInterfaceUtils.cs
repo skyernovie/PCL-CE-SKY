@@ -66,6 +66,27 @@ public static class NetworkInterfaceUtils
             : IPv6Status.Unknown;
     }
 
+    /// <summary>
+    /// 枚举物理网卡上的公网 IPv6 地址（2000::/3），供 IPv6 公网联机页实测使用。
+    /// </summary>
+    public static List<(string InterfaceName, IPAddress Address)> GetPublicIPv6Addresses()
+    {
+        var result = new List<(string, IPAddress)>();
+        var seen = new HashSet<IPAddress>();
+        foreach (var i in GetAvailableInterface())
+        {
+            foreach (var addr in i.GetIPProperties().UnicastAddresses)
+            {
+                var ip = addr.Address;
+                if (ip.AddressFamily != AddressFamily.InterNetworkV6) continue;
+                if (!_IsPublicIPv6(ip)) continue;
+                if (!seen.Add(ip)) continue;
+                result.Add((i.Name, ip));
+            }
+        }
+        return result;
+    }
+
     private static bool _IsVirtualInterface(NetworkInterface i)
     {
         // 常见的虚拟接口类型和名称关键词

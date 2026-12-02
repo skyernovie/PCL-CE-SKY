@@ -823,7 +823,8 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
                     "UiHiddenPageDownload",
                     "Setup.Ui.FeatureHide.Item.Download"),
                 new HideCheckDefinition("UiHiddenPageSetup", "Setup.Ui.FeatureHide.Item.Settings"),
-                new HideCheckDefinition("UiHiddenPageTools", "Setup.Ui.FeatureHide.Item.Tools")
+                new HideCheckDefinition("UiHiddenPageTools", "Setup.Ui.FeatureHide.Item.Tools"),
+                new HideCheckDefinition("UiHiddenPageLink", "Setup.Ui.FeatureHide.Item.Link")
             ]);
 
         AddHideGroup(
@@ -835,6 +836,9 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
                 new HideCheckDefinition(
                     "UiHiddenSetupGameManage",
                     "Setup.Ui.FeatureHide.Item.GameManage"),
+                new HideCheckDefinition(
+                    "UiHiddenSetupGameLink",
+                    "Setup.Ui.FeatureHide.Item.GameLink"),
                 new HideCheckDefinition("UiHiddenSetupUi", "Setup.Ui.FeatureHide.Item.Ui"),
                 new HideCheckDefinition(
                     "UiHiddenSetupLauncherLanguage",
@@ -846,6 +850,16 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
                     "UiHiddenSetupFeedback",
                     "Setup.Ui.FeatureHide.Item.Feedback"),
                 new HideCheckDefinition("UiHiddenSetupLog", "Setup.Ui.FeatureHide.Item.Log")
+            ]);
+
+        AddHideGroup(
+            "Setup.Ui.FeatureHide.SubLink",
+            false,
+            [
+                new HideCheckDefinition("UiHiddenLinkIpv6", "Setup.Ui.FeatureHide.Item.LinkIpv6"),
+                new HideCheckDefinition(
+                    "UiHiddenLinkEasyTier",
+                    "Setup.Ui.FeatureHide.Item.LinkEasyTier")
             ]);
 
         AddHideGroup(

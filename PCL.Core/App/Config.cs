@@ -134,6 +134,57 @@ public static partial class Config
     }
 
     /// <summary>
+    /// 联机大厅配置。
+    /// </summary>
+    [ConfigGroup("Link")] partial class LinkConfigGroup
+    {
+        /// <summary>
+        /// 大厅用户名。
+        /// </summary>
+        [ConfigItem<string>("LinkUsername", "")] public partial string Username { get; set; }
+
+        /// <summary>
+        /// 中继方式。
+        /// </summary>
+        [ConfigItem<LinkRelayBehavior>("LinkRelayType", LinkRelayBehavior.Default)] public partial LinkRelayBehavior RelayType { get; set; }
+
+        /// <summary>
+        /// 中继服务器类型 (社区/自有)。
+        /// </summary>
+        [ConfigItem<int>("LinkServerType", 1)] public partial int ServerType { get; set; }
+
+        /// <summary>
+        /// 延迟优先模式。
+        /// </summary>
+        [ConfigItem<bool>("LinkLatencyFirstMode", true)] public partial bool UseLatencyFirstMode { get; set; }
+
+        /// <summary>
+        /// 自定义中继服务器。
+        /// </summary>
+        [ConfigItem<string>("LinkRelayServer", "")] public partial string CustomRelayServer { get; set; }
+
+        /// <summary>
+        /// 传输协议优先策略。
+        /// </summary>
+        [ConfigItem<LinkProtocolPreference>("LinkProtocolPreference", LinkProtocolPreference.Tcp)] public partial LinkProtocolPreference ProtocolPreference { get; set; }
+
+        /// <summary>
+        /// 尝试使用端口猜测打通对称性 NAT。
+        /// </summary>
+        [ConfigItem<bool>("LinkTryPunchSym", true)] public partial bool TryPunchSym { get; set; }
+
+        /// <summary>
+        /// 启用 IPv6。
+        /// </summary>
+        [ConfigItem<bool>("LinkEnableIPv6", true)] public partial bool EnableIPv6 { get; set; }
+        
+        /// <summary>
+        /// 在日志中输出 Cli 信息以用于调试。
+        /// </summary>
+        [ConfigItem<bool>("LinkEnableCliOutput", false)] public partial bool EnableCliOutput { get; set; }
+    }
+
+    /// <summary>
     /// 个性化配置。
     /// </summary>
     [ConfigGroup("Preference")] partial class PreferenceConfigGroup
@@ -392,6 +443,7 @@ public static partial class Config
             [ConfigItem<bool>("UiHiddenPageDownload", false, ConfigSource.Local)] public partial bool PageDownload { get; set; }
             [ConfigItem<bool>("UiHiddenPageSetup", false, ConfigSource.Local)] public partial bool PageSetup { get; set; }
             [ConfigItem<bool>("UiHiddenPageTools", false, ConfigSource.Local)] public partial bool PageTools { get; set; }
+            [ConfigItem<bool>("UiHiddenPageLink", false, ConfigSource.Local)] public partial bool PageLink { get; set; }
 
             // 子页面 下载
             [ConfigItem<bool>("UiHiddenDownloadInstall", false, ConfigSource.Local)] public partial bool DownloadInstall { get; set; }
@@ -402,6 +454,7 @@ public static partial class Config
             [ConfigItem<bool>("UiHiddenSetupLauncherLanguage", false, ConfigSource.Local)] public partial bool SetupLauncherLanguage { get; set; }
             [ConfigItem<bool>("UiHiddenSetupLauncherMisc", false, ConfigSource.Local)] public partial bool SetupLauncherMisc { get; set; }
             [ConfigItem<bool>("UiHiddenSetupGameManage", false, ConfigSource.Local)] public partial bool SetupGameManage { get; set; }
+            [ConfigItem<bool>("UiHiddenSetupGameLink", false, ConfigSource.Local)] public partial bool SetupGameLink { get; set; }
             [ConfigItem<bool>("UiHiddenSetupJava", false, ConfigSource.Local)] public partial bool SetupJava { get; set; }
             [ConfigItem<bool>("UiHiddenSetupUpdate", false, ConfigSource.Local)] public partial bool SetupUpdate { get; set; }
             [ConfigItem<bool>("UiHiddenSetupAbout", false, ConfigSource.Local)] public partial bool SetupAbout { get; set; } // 修正名称
@@ -410,6 +463,10 @@ public static partial class Config
 
             // 子页面 工具
             [ConfigItem<bool>("UiHiddenToolsTest", false, ConfigSource.Local)] public partial bool ToolsTest { get; set; } // 新增
+
+            // 子页面 联机
+            [ConfigItem<bool>("UiHiddenLinkIpv6", false, ConfigSource.Local)] public partial bool LinkIpv6 { get; set; }
+            [ConfigItem<bool>("UiHiddenLinkEasyTier", false, ConfigSource.Local)] public partial bool LinkEasyTier { get; set; }
 
             // 子页面 实例设置
             [ConfigItem<bool>("UiHiddenVersionEdit", false, ConfigSource.Local)] public partial bool InstanceEdit { get; set; }

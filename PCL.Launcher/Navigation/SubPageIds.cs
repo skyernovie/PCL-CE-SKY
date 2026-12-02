@@ -51,6 +51,7 @@ public static class SubPageIds
     public static readonly SubPageId SetupUi = new(PageIds.Setup, "SetupUi");
     public static readonly SubPageId SetupGameManage = new(PageIds.Setup, "SetupGameManage");
     public static readonly SubPageId SetupLink = new(PageIds.Setup, "SetupLink");
+    public static readonly SubPageId SetupGameLink = new(PageIds.Setup, "SetupGameLink");
     public static readonly SubPageId SetupAbout = new(PageIds.Setup, "SetupAbout");
     public static readonly SubPageId SetupLog = new(PageIds.Setup, "SetupLog");
     public static readonly SubPageId SetupFeedback = new(PageIds.Setup, "SetupFeedback");
@@ -63,6 +64,9 @@ public static class SubPageIds
         "SetupLauncherLanguage");
 
     public static readonly SubPageId ToolsTest = new(PageIds.Tools, "ToolsTest");
+
+    public static readonly SubPageId LinkIpv6 = new(PageIds.Link, "LinkIpv6");
+    public static readonly SubPageId LinkEasyTier = new(PageIds.Link, "LinkEasyTier");
 
     public static readonly SubPageId VersionOverall = new(PageIds.InstanceSetup, "VersionOverall");
     public static readonly SubPageId VersionSetup = new(PageIds.InstanceSetup, "VersionSetup");

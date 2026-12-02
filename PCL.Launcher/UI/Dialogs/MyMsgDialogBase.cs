@@ -93,12 +93,19 @@ public abstract class MyMsgDialogBase : UserControl
         {
             var button = new MyButton
             {
-                Height = 32d,
+                Height = 36d,
+                MinWidth = 96d,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(12d, 0d, 0d, 0d),
-                TextPadding = new Thickness(7d, 0d),
-                Padding = new Thickness(5d, 0d)
+                Margin = new Thickness(10d, 0d, 0d, 0d),
+                TextPadding = new Thickness(18d, 0d),
+                Padding = new Thickness(0d)
             };
+            button.Classes.Add("msg-dialog");
+            if (button.FindControl<TextBlock>("LabText") is { } label)
+            {
+                label.FontSize = 14d;
+                label.FontWeight = FontWeight.Medium;
+            }
             var number = index + 1;
             button.Click += (_, _) => OnButtonClicked(number);
             _buttons[index] = button;

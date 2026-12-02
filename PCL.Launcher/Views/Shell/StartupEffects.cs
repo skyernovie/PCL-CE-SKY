@@ -202,15 +202,11 @@ public sealed class StartupEffects(
     private static void ShowSpecialVersionHint()
     {
 #if DEBUG
-        if (Environment.GetEnvironmentVariable("PCL_DISABLE_DEBUG_HINT") is not null) return;
         DialogService.Instance.ShowNotification(
             new TextDialogRequest
             {
                 Title = Lang.Text("Main.SpecialVersion.Title"),
-                Content = Lang.Text("Main.SpecialVersion.DebugHint")
-                    + Environment.NewLine
-                    + Environment.NewLine
-                    + Lang.Text("Main.SpecialVersion.HideHintNotice"),
+                Content = Lang.Text("Main.SpecialVersion.DebugHint"),
                 Buttons = DialogButtons.From(
                     DialogButton.Create(Lang.Text("Main.SpecialVersion.IUnderstand")),
                     DialogButton.Create(
