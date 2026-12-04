@@ -859,7 +859,10 @@ public partial class PageSetupUI : MyPageRight, ISetupResetPage
                 new HideCheckDefinition("UiHiddenLinkIpv6", "Setup.Ui.FeatureHide.Item.LinkIpv6"),
                 new HideCheckDefinition(
                     "UiHiddenLinkEasyTier",
-                    "Setup.Ui.FeatureHide.Item.LinkEasyTier")
+                    "Setup.Ui.FeatureHide.Item.LinkEasyTier"),
+                new HideCheckDefinition(
+                    "UiHiddenLinkTerracotta",
+                    "Setup.Ui.FeatureHide.Item.LinkTerracotta")
             ]);
 
         AddHideGroup(

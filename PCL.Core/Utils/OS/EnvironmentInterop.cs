@@ -32,15 +32,27 @@ public static partial class EnvironmentInterop
         return true;
     }
 
+    /// <summary>
+    /// 读取密钥：编译期注入优先，其次读取本地 <c>secrets.json</c>，最后按需读取环境变量。
+    /// 本地密钥文件使发布版无需在构建时注入密钥即可完成正版登录等操作。
+    /// </summary>
     public static string? GetSecret(string key, bool readEnv = true, bool readEnvDebugOnly = false)
     {
-        if (!SecretDictionary.TryGetValue(key, out var value) &&
-            readEnv &&
+        if (SecretDictionary.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value))
+            return value;
+
+        if (LocalSecrets.TryGet(key, out var local) && !string.IsNullOrWhiteSpace(local))
+        {
+            SecretDictionary[key] = local;
+            return local;
+        }
+
+        if (!readEnv) return null;
 #if !DEBUG
-            !readEnvDebugOnly &&
+        if (readEnvDebugOnly) return null;
 #endif
-            ReadVariable($"PCL_{key}", ref value, false)
-        ) SecretDictionary[key] = value;
+        if (!ReadVariable($"PCL_{key}", ref value, false)) return null;
+        SecretDictionary[key] = value;
         return value;
     }
     

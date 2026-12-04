@@ -467,6 +467,7 @@ public static partial class Config
             // 子页面 联机
             [ConfigItem<bool>("UiHiddenLinkIpv6", false, ConfigSource.Local)] public partial bool LinkIpv6 { get; set; }
             [ConfigItem<bool>("UiHiddenLinkEasyTier", false, ConfigSource.Local)] public partial bool LinkEasyTier { get; set; }
+            [ConfigItem<bool>("UiHiddenLinkTerracotta", false, ConfigSource.Local)] public partial bool LinkTerracotta { get; set; }
 
             // 子页面 实例设置
             [ConfigItem<bool>("UiHiddenVersionEdit", false, ConfigSource.Local)] public partial bool InstanceEdit { get; set; }

@@ -30,6 +30,16 @@ public sealed class LinkPageModule : IPageModule
             1,
             (sp, _) => ActivatorUtilities.CreateInstance<PageToolsGameLink>(sp),
             () => !Config.Preference.Hide.LinkEasyTier,
+            true),
+        Sub(
+            PageIds.Link,
+            SubPageIds.LinkTerracotta,
+            "Link.Left.Terracotta",
+            "lucide/network",
+            "methods",
+            2,
+            (sp, _) => ActivatorUtilities.CreateInstance<PageLinkTerracotta>(sp),
+            () => !Config.Preference.Hide.LinkTerracotta,
             true)
     ];
 

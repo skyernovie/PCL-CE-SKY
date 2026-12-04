@@ -104,6 +104,8 @@ public partial class PageLinkLeft : MyPageLeft
                     PageToolsGameLink.Current?.Reload();
                 else if (sub == SubPageIds.LinkIpv6)
                     PageLinkIpv6.Current?.Reload();
+                else if (sub == SubPageIds.LinkTerracotta)
+                    PageLinkTerracotta.Current?.Reload();
             });
         _items.Clear();
         _items.AddRange(result.Items);

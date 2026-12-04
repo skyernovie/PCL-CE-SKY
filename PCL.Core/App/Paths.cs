@@ -63,7 +63,18 @@ public static class Paths
     }
 
     /// <summary>The default directory used for relative path combining.</summary>
-    public static string DefaultDirectory => Basics.ExecutableDirectory;
+    /// <remarks>
+    /// 不能直接读取 <see cref="Basics.ExecutableDirectory" />：<see cref="Basics" /> 的静态初始化可能经由元数据反序列化
+    /// 间接触发本类型的静态构造，此时读取 <see cref="Basics" /> 的字段只会得到默认值 <see langword="null" />。
+    /// </remarks>
+    public static string DefaultDirectory { get; } = _ResolveDefaultDirectory();
+
+    private static string _ResolveDefaultDirectory()
+    {
+        if (Path.GetDirectoryName(Environment.ProcessPath) is { Length: > 0 } directory)
+            return directory;
+        return Environment.CurrentDirectory;
+    }
 
     /// <summary>当前安装形态（MSIX 等）。便携构建为空。</summary>
     public static string? PackageKind { get; }
@@ -137,10 +148,11 @@ public static class Paths
         if (!string.IsNullOrWhiteSpace(kind))
             return kind.Trim().ToLowerInvariant();
 
+        var baseDirectory = DefaultDirectory;
         var candidates = new[]
         {
-            Path.Combine(DefaultDirectory, ".package-kind"),
-            Path.Combine(DefaultDirectory, "..", "Resources", "package-kind")
+            Path.Combine(baseDirectory, ".package-kind"),
+            Path.Combine(baseDirectory, "..", "Resources", "package-kind")
         };
         try
         {

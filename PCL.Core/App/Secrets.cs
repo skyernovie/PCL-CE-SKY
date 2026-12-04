@@ -9,7 +9,16 @@ public static class Secrets
     /// <summary>
     /// 微软 OAuth 的 Client ID
     /// </summary>
-    public static string MSOAuthClientId { get; } = EnvironmentInterop.GetSecret("MS_CLIENT_ID", readEnvDebugOnly: true).ReplaceNullOrEmpty();
+    public static string MSOAuthClientId { get; } = _ResolveMSOAuthClientId();
+
+    /// <summary>PCL CE 官方发行版内嵌的公共 Client ID，用作未配置密钥时的回退值。</summary>
+    private const string DefaultMSOAuthClientId = "c14b0370-8d75-42f8-b329-5b60d39e319f";
+
+    private static string _ResolveMSOAuthClientId()
+    {
+        var configured = EnvironmentInterop.GetSecret("MS_CLIENT_ID", readEnvDebugOnly: true).ReplaceNullOrEmpty();
+        return string.IsNullOrWhiteSpace(configured) ? DefaultMSOAuthClientId : configured;
+    }
 
     /// <summary>
     /// CurseForge API 的 Client ID

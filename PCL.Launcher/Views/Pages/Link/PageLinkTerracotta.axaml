@@ -1,0 +1,149 @@
+<ui:MyPageRight xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:vm="using:PCL"
+                xmlns:ui="using:PCL.UI.Controls"
+                xmlns:loc="using:PCL.Core.UI"
+                x:DataType="vm:PageLinkTerracottaViewModel"
+                x:CompileBindings="True"
+                x:Class="PCL.Views.Pages.Link.PageLinkTerracotta">
+    <ui:MyScrollViewer x:Name="PanContent"
+                       HorizontalScrollBarVisibility="Disabled"
+                       VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="10" Orientation="Vertical">
+
+            <ui:MyCard Margin="10" Title="{loc:Loc Link.Terracotta.Room.Title}">
+                <StackPanel Margin="10,35,10,12" Orientation="Vertical">
+                    <ui:MyTextBox Height="34"
+                                  MaxLength="32"
+                                  Text="{Binding PlayerName, Mode=TwoWay}"
+                                  HintText="{loc:Loc Link.Terracotta.Player.Hint}" />
+                    <ui:MyTextBox Height="34"
+                                  Margin="0,10,0,0"
+                                  MaxLength="32"
+                                  Text="{Binding RoomCodeInput, Mode=TwoWay}"
+                                  HintText="{loc:Loc Link.Terracotta.RoomCode.Hint}" />
+                    <WrapPanel Margin="0,12,0,0" ItemSpacing="10" LineSpacing="10">
+                        <ui:MyButton x:Name="BtnCreate"
+                                     Padding="13,7"
+                                     ColorType="Highlight"
+                                     IsEnabled="{Binding CanCreate}"
+                                     Text="{loc:Loc Link.Terracotta.Action.Create}" />
+                        <ui:MyButton x:Name="BtnJoin"
+                                     Padding="13,7"
+                                     ColorType="Highlight"
+                                     IsEnabled="{Binding CanJoin}"
+                                     Text="{loc:Loc Link.Terracotta.Action.Join}" />
+                        <ui:MyButton x:Name="BtnLeave"
+                                     Padding="13,7"
+                                     IsEnabled="{Binding CanLeave}"
+                                     Text="{loc:Loc Link.Terracotta.Action.Leave}" />
+                    </WrapPanel>
+                    <ProgressBar Height="6"
+                                 Margin="0,14,0,0"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 Value="{Binding Progress}"
+                                 IsVisible="{Binding IsProgressVisible}" />
+                    <ui:MyHint Margin="0,14,0,0"
+                               Text="{Binding StatusText}"
+                               Theme="Blue" />
+                    <TextBlock Margin="0,8,0,0"
+                               IsVisible="{Binding ErrorVisible}"
+                               Foreground="{DynamicResource ColorBrushRedLight}"
+                               Text="{Binding Error}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:MyCard>
+
+            <ui:MyCard Margin="10"
+                       Title="{loc:Loc Link.Terracotta.Info.Title}"
+                       IsVisible="{Binding IsRoomCardVisible}">
+                <StackPanel Margin="10,35,10,12" Orientation="Vertical">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource ColorBrush2}"
+                                   Text="{loc:Loc Link.Terracotta.RoomCode.Label}" />
+                        <SelectableTextBlock Grid.Column="1"
+                                             Margin="12,0"
+                                             VerticalAlignment="Center"
+                                             FontFamily="Consolas,Menlo,monospace"
+                                             FontWeight="Bold"
+                                             Text="{Binding RoomCode}"
+                                             TextWrapping="Wrap" />
+                        <ui:MyButton x:Name="BtnCopyRoom"
+                                     Grid.Column="2"
+                                     Padding="12,6"
+                                     Text="{loc:Loc Link.Terracotta.Action.CopyRoom}" />
+                    </Grid>
+                    <Grid Margin="0,10,0,0"
+                          ColumnDefinitions="Auto,*,Auto"
+                          IsVisible="{Binding DirectUrlVisible}">
+                        <TextBlock Grid.Column="0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource ColorBrush2}"
+                                   Text="{loc:Loc Link.Terracotta.Url.Label}" />
+                        <SelectableTextBlock Grid.Column="1"
+                                             Margin="12,0"
+                                             VerticalAlignment="Center"
+                                             FontFamily="Consolas,Menlo,monospace"
+                                             Text="{Binding DirectUrl}"
+                                             TextWrapping="Wrap" />
+                        <ui:MyButton x:Name="BtnCopyUrl"
+                                     Grid.Column="2"
+                                     Padding="12,6"
+                                     Text="{loc:Loc Link.Terracotta.Action.CopyUrl}" />
+                    </Grid>
+
+                    <TextBlock Margin="0,16,0,4"
+                               FontWeight="Bold"
+                               Text="{loc:Loc Link.Terracotta.Members.Title}" />
+                    <TextBlock Opacity="0.7" Text="{Binding MemberCountText}" />
+                    <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding Members}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Margin="0,3" Text="{Binding}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ui:MyCard>
+
+            <ui:MyCard Margin="10" Title="{loc:Loc Link.Terracotta.Steps.Title}">
+                <StackPanel Margin="15,35,15,14" Orientation="Vertical">
+                    <TextBlock Margin="0,6"
+                               LineHeight="22"
+                               Text="{loc:Loc Link.Terracotta.Steps.Host}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,6"
+                               LineHeight="22"
+                               Text="{loc:Loc Link.Terracotta.Steps.Guest}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,12,0,0"
+                               LineHeight="20"
+                               Opacity="0.7"
+                               Text="{loc:Loc Link.Terracotta.Steps.Note}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:MyCard>
+
+            <ui:MyCard Margin="10" Title="{loc:Loc Link.Terracotta.Credit.Title}">
+                <StackPanel Margin="15,35,15,14" Orientation="Vertical">
+                    <TextBlock LineHeight="21"
+                               Text="{loc:Loc Link.Terracotta.Credit.Text}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,6,0,0"
+                               Opacity="0.7"
+                               Text="{Binding CoreVersionText}"
+                               TextWrapping="Wrap" />
+                    <WrapPanel Margin="0,12,0,0" ItemSpacing="16">
+                        <ui:MyTextButton x:Name="BtnRepository"
+                                         Text="{loc:Loc Link.Terracotta.Credit.Repository}" />
+                        <ui:MyTextButton x:Name="BtnLicense"
+                                         Text="{loc:Loc Link.Terracotta.Credit.License}" />
+                    </WrapPanel>
+                </StackPanel>
+            </ui:MyCard>
+        </StackPanel>
+    </ui:MyScrollViewer>
+</ui:MyPageRight>

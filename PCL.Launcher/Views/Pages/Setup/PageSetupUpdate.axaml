@@ -10,138 +10,137 @@
         <StackPanel Margin="25,25,25,10">
             <ui:MyCard Title="{loc:Loc Setup.Update.Simple.Title}">
                 <StackPanel Margin="20,40,20,20">
-                    <Grid ColumnDefinitions="Auto,*"
-                          RowDefinitions="Auto,Auto,Auto,Auto"
-                          ColumnSpacing="24"
-                          RowSpacing="10">
-                        <TextBlock Grid.Row="0"
-                                   Grid.Column="0"
-                                   VerticalAlignment="Center"
-                                   Foreground="{DynamicResource ColorBrush2}"
-                                   Text="{loc:Loc Setup.Update.Info.Current}" />
-                        <TextBlock x:Name="TxtVersion"
-                                   Grid.Row="0"
-                                   Grid.Column="1"
-                                   VerticalAlignment="Center"
-                                   FontWeight="Bold"
-                                   TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="1"
-                                   Grid.Column="0"
-                                   VerticalAlignment="Center"
-                                   Foreground="{DynamicResource ColorBrush2}"
-                                   Text="{loc:Loc Setup.Update.Info.Latest}" />
-                        <TextBlock x:Name="TxtLatest"
-                                   Grid.Row="1"
-                                   Grid.Column="1"
-                                   VerticalAlignment="Center"
-                                   TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="2"
-                                   Grid.Column="0"
-                                   VerticalAlignment="Center"
-                                   Foreground="{DynamicResource ColorBrush2}"
-                                   Text="{loc:Loc Setup.Update.Info.PackageSize}" />
-                        <TextBlock x:Name="TxtSize"
-                                   Grid.Row="2"
-                                   Grid.Column="1"
-                                   VerticalAlignment="Center"
-                                   TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="3"
-                                   Grid.Column="0"
-                                   VerticalAlignment="Center"
-                                   Foreground="{DynamicResource ColorBrush2}"
-                                   Text="{loc:Loc Setup.Update.Info.PublishedAt}" />
-                        <TextBlock x:Name="TxtPublished"
-                                   Grid.Row="3"
-                                   Grid.Column="1"
-                                   VerticalAlignment="Center"
-                                   TextWrapping="Wrap" />
-                    </Grid>
-                    <TextBlock Margin="0,16,0,0"
-                               TextWrapping="Wrap"
-                               Text="{loc:Loc Setup.Update.Auto.Description}" />
-                    <TextBlock x:Name="TxtStatus"
-                               Margin="0,14,0,0"
+                    <TextBlock LineHeight="21"
+                               Opacity="0.75"
+                               Text="{loc:Loc Setup.Update.Auto.Description}"
                                TextWrapping="Wrap" />
+
+                    <Border Margin="0,16,0,0"
+                            Padding="16,13"
+                            Background="{DynamicResource ColorBrush7}"
+                            CornerRadius="6">
+                        <Grid ColumnDefinitions="Auto,*"
+                              RowDefinitions="Auto,Auto,Auto,Auto"
+                              ColumnSpacing="22"
+                              RowSpacing="9">
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource ColorBrush2}"
+                                       Text="{loc:Loc Setup.Update.Info.Current}" />
+                            <TextBlock x:Name="TxtVersion"
+                                       Grid.Row="0"
+                                       Grid.Column="1"
+                                       VerticalAlignment="Center"
+                                       FontWeight="Bold"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource ColorBrush2}"
+                                       Text="{loc:Loc Setup.Update.Info.Latest}" />
+                            <TextBlock x:Name="TxtLatest"
+                                       Grid.Row="1"
+                                       Grid.Column="1"
+                                       VerticalAlignment="Center"
+                                       FontWeight="Bold"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource ColorBrush2}"
+                                       Text="{loc:Loc Setup.Update.Info.PackageSize}" />
+                            <TextBlock x:Name="TxtSize"
+                                       Grid.Row="2"
+                                       Grid.Column="1"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Grid.Row="3"
+                                       Grid.Column="0"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource ColorBrush2}"
+                                       Text="{loc:Loc Setup.Update.Info.PublishedAt}" />
+                            <TextBlock x:Name="TxtPublished"
+                                       Grid.Row="3"
+                                       Grid.Column="1"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="Wrap" />
+                        </Grid>
+                    </Border>
+
+                    <Border Margin="0,12,0,0"
+                            Padding="14,11"
+                            Background="{DynamicResource ColorBrush7}"
+                            CornerRadius="6">
+                        <TextBlock x:Name="TxtStatus"
+                                   LineHeight="20"
+                                   MinHeight="20"
+                                   TextWrapping="Wrap" />
+                    </Border>
                     <ProgressBar x:Name="BarProgress"
-                                 Height="6"
+                                 Height="7"
                                  Margin="0,12,0,0"
                                  Minimum="0"
                                  Maximum="100"
                                  IsVisible="False" />
-                    <Grid Height="35"
-                          Margin="0,18,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"
-                                              SharedSizeGroup="Button" />
-                            <ColumnDefinition Width="Auto"
-                                              SharedSizeGroup="Button" />
-                            <ColumnDefinition Width="Auto"
-                                              SharedSizeGroup="Button" />
-                            <ColumnDefinition Width="Auto"
-                                              SharedSizeGroup="Button" />
-                        </Grid.ColumnDefinitions>
+
+                    <WrapPanel Margin="0,16,0,0" ItemSpacing="10" LineSpacing="10">
                         <ui:MyButton x:Name="BtnCheck"
-                                     Grid.Column="0"
-                                     MinWidth="150"
-                                     Margin="0,0,20,0"
-                                     Padding="13,0"
-                                     HorizontalAlignment="Left"
+                                     Padding="14,7"
                                      ColorType="Highlight"
                                      Text="{loc:Loc Setup.Update.Channel.Check}" />
                         <ui:MyButton x:Name="BtnDownload"
-                                     Grid.Column="1"
-                                     MinWidth="150"
-                                     Margin="0,0,20,0"
-                                     Padding="13,0"
-                                     HorizontalAlignment="Left"
+                                     Padding="14,7"
                                      ColorType="Highlight"
                                      IsVisible="False"
                                      Text="{loc:Loc Setup.Update.Auto.Download}" />
                         <ui:MyButton x:Name="BtnRestart"
-                                     Grid.Column="2"
-                                     MinWidth="150"
-                                     Margin="0,0,20,0"
-                                     Padding="13,0"
-                                     HorizontalAlignment="Left"
+                                     Padding="14,7"
                                      ColorType="Highlight"
                                      IsVisible="False"
                                      Text="{loc:Loc Setup.Update.Auto.Restart}" />
                         <ui:MyButton x:Name="BtnHome"
-                                     Grid.Column="3"
-                                     MinWidth="150"
-                                     Padding="13,0"
-                                     HorizontalAlignment="Left"
+                                     Padding="14,7"
                                      Text="{loc:Loc Setup.Update.Channel.Home}" />
-                    </Grid>
+                    </WrapPanel>
+
                     <TextBlock Margin="0,14,0,0"
-                               TextWrapping="Wrap"
-                               Text="{loc:Loc Setup.Update.Channel.OfflineNotice}" />
+                               LineHeight="19"
+                               Opacity="0.65"
+                               Text="{loc:Loc Setup.Update.Channel.OfflineNotice}"
+                               TextWrapping="Wrap" />
                 </StackPanel>
             </ui:MyCard>
 
             <ui:MyCard Margin="0,15,0,0"
                        Title="{loc:Loc Setup.Update.Frequency.Title}">
                 <StackPanel Margin="20,40,20,20">
-                    <TextBlock TextWrapping="Wrap"
-                               Text="{loc:Loc Setup.Update.Frequency.Description}" />
-                    <StackPanel Margin="0,16,0,0"
-                                Spacing="10">
-                        <ui:MyRadioButton x:Name="BtnFrequencyStartup"
-                                          GroupName="UpdateFrequency"
-                                          ColorType="Highlight"
-                                          HorizontalAlignment="Left"
-                                          Text="{loc:Loc Setup.Update.Frequency.EveryStartup}" />
-                        <ui:MyRadioButton x:Name="BtnFrequencyBiweekly"
-                                          GroupName="UpdateFrequency"
-                                          ColorType="Highlight"
-                                          HorizontalAlignment="Left"
-                                          Text="{loc:Loc Setup.Update.Frequency.Biweekly}" />
-                        <ui:MyRadioButton x:Name="BtnFrequencyNever"
-                                          GroupName="UpdateFrequency"
-                                          ColorType="Highlight"
-                                          HorizontalAlignment="Left"
-                                          Text="{loc:Loc Setup.Update.Frequency.Never}" />
-                    </StackPanel>
+                    <TextBlock LineHeight="21"
+                               Opacity="0.75"
+                               Text="{loc:Loc Setup.Update.Frequency.Description}"
+                               TextWrapping="Wrap" />
+                    <Border Margin="0,14,0,0"
+                            Padding="16,12"
+                            Background="{DynamicResource ColorBrush7}"
+                            CornerRadius="6">
+                        <StackPanel Spacing="12">
+                            <ui:MyRadioButton x:Name="BtnFrequencyStartup"
+                                              GroupName="UpdateFrequency"
+                                              ColorType="Highlight"
+                                              HorizontalAlignment="Left"
+                                              Text="{loc:Loc Setup.Update.Frequency.EveryStartup}" />
+                            <ui:MyRadioButton x:Name="BtnFrequencyBiweekly"
+                                              GroupName="UpdateFrequency"
+                                              ColorType="Highlight"
+                                              HorizontalAlignment="Left"
+                                              Text="{loc:Loc Setup.Update.Frequency.Biweekly}" />
+                            <ui:MyRadioButton x:Name="BtnFrequencyNever"
+                                              GroupName="UpdateFrequency"
+                                              ColorType="Highlight"
+                                              HorizontalAlignment="Left"
+                                              Text="{loc:Loc Setup.Update.Frequency.Never}" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </ui:MyCard>
 
@@ -151,6 +150,7 @@
                        Title="{loc:Loc Setup.Update.Auto.ChangelogTitle}">
                 <TextBlock x:Name="TxtChangelog"
                            Margin="20,36,20,18"
+                           LineHeight="22"
                            TextWrapping="Wrap" />
             </ui:MyCard>
         </StackPanel>

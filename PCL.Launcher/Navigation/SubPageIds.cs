@@ -67,6 +67,7 @@ public static class SubPageIds
 
     public static readonly SubPageId LinkIpv6 = new(PageIds.Link, "LinkIpv6");
     public static readonly SubPageId LinkEasyTier = new(PageIds.Link, "LinkEasyTier");
+    public static readonly SubPageId LinkTerracotta = new(PageIds.Link, "LinkTerracotta");
 
     public static readonly SubPageId VersionOverall = new(PageIds.InstanceSetup, "VersionOverall");
     public static readonly SubPageId VersionSetup = new(PageIds.InstanceSetup, "VersionSetup");

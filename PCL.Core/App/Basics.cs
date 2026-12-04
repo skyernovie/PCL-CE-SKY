@@ -97,8 +97,29 @@ public static class Basics
     /// <summary>当前进程 ID。</summary>
     public static int CurrentProcessId { get; } = CurrentProcess.Id;
 
-    /// <summary>当前进程可执行文件的绝对路径。</summary>
-    public static string ExecutablePath { get; } = Environment.ProcessPath!;
+    /// <summary>当前进程可执行文件的绝对路径。单文件发布等场景下 <see cref="Environment.ProcessPath" /> 可能为空，此时回退到其他来源。</summary>
+    public static string ExecutablePath { get; } = _ResolveExecutablePath();
+
+    private static string _ResolveExecutablePath()
+    {
+        if (!string.IsNullOrEmpty(Environment.ProcessPath)) return Environment.ProcessPath;
+
+        try
+        {
+            var module = Process.GetCurrentProcess().MainModule?.FileName;
+            if (!string.IsNullOrEmpty(module)) return module;
+        }
+        catch (Exception)
+        {
+            // 无法读取主模块时继续回退
+        }
+
+        var location = Assembly.GetEntryAssembly()?.Location;
+        if (!string.IsNullOrEmpty(location)) return location;
+
+        var name = Assembly.GetEntryAssembly()?.GetName().Name ?? "PCL";
+        return Path.Combine(AppContext.BaseDirectory, name + ".exe");
+    }
 
     /// <summary>当前进程可执行文件所在的目录。若有需求，请使用 <see cref="Path.Combine(string[])" /> 而不是自行拼接路径。</summary>
     public static string ExecutableDirectory { get; } =

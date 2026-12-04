@@ -692,9 +692,8 @@ public partial class PageInstanceSetupViewModel : ViewModelBase
 #else
         try
         {
-            return ProfileService.HasMicrosoftProfile
-                   || ProfileService.Profiles.Count > 0
-                   || !NetworkHelper.IsNetworkAvailable();
+            // 特供版限制：必须先完成正版（微软）登录，之后才允许创建第三方与离线档案
+            return ProfileService.HasMicrosoftProfile;
         }
         catch
         {

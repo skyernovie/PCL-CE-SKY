@@ -8,6 +8,7 @@ using PCL.Core.Minecraft.IdentityModel;
 using PCL.Core.Minecraft.IdentityModel.OAuth;
 using PCL.Core.Minecraft.Profile.Authentication.Utils;
 using PCL.Core.Minecraft.Profile.Models;
+using PCL.Core.Utils.OS;
 
 namespace PCL.Core.Minecraft.Profile.Authentication;
 
@@ -29,7 +30,10 @@ public sealed class MicrosoftProvider(
     {
         var clientId = Secrets.MSOAuthClientId;
         if (string.IsNullOrWhiteSpace(clientId))
-            throw new InvalidOperationException("Microsoft OAuth client id is not configured.");
+            throw new InvalidOperationException(
+                "未配置 Microsoft OAuth Client ID，正版登录无法进行。"
+                + $"请在 {LocalSecrets.FilePath} 中填写 {{\"MS_CLIENT_ID\": \"<你的 Azure 应用 Client ID>\"}}，"
+                + "或设置环境变量 PCL_MS_CLIENT_ID 后重启启动器。");
         return new MicrosoftProvider(
             new SimpleOAuthClient(new OAuthClientOptions
             {
