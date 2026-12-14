@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 namespace PCL.Core.Platform;
@@ -15,7 +14,17 @@ public sealed record PlatformCapabilities : IPlatformCapabilities
         SuppressAltMenu = true,
         SupportsDisplayProtocolSelection = false,
         SupportsTitleBarStyleSelection = false,
-        SupportsCustomThemes = false
+        SupportsCustomThemes = false,
+        SupportsGpuPreference = true,
+        GpuPreferenceEnabledByDefault = true,
+        RendererBackend = RendererBackend.MesaLoaderWindows,
+        SupportedRenderers =
+        [
+            GameRenderer.Default,
+            GameRenderer.Llvmpipe,
+            GameRenderer.D3D12,
+            GameRenderer.Zink
+        ]
     };
 
     public required bool SupportsBundledLauncher { get; init; }
@@ -26,4 +35,8 @@ public sealed record PlatformCapabilities : IPlatformCapabilities
     public required bool SupportsDisplayProtocolSelection { get; init; }
     public required bool SupportsTitleBarStyleSelection { get; init; }
     public required bool SupportsCustomThemes { get; init; }
+    public required bool SupportsGpuPreference { get; init; }
+    public required bool GpuPreferenceEnabledByDefault { get; init; }
+    public required RendererBackend RendererBackend { get; init; }
+    public required IReadOnlyList<GameRenderer> SupportedRenderers { get; init; }
 }

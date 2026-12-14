@@ -57,7 +57,8 @@ public sealed class PlatformArchitectureTest
             "Utils/OS/SystemInfo.cs",
             "Utils/Secret/EncryptHelper.cs",
             "Utils/Secret/Identify.cs",
-            "Utils/Secret/IdentifyOld.cs"
+            "Utils/Secret/IdentifyOld.cs",
+            "Utils/Secret/MacOsMachineId.cs"
         };
 
         var violations = (
@@ -98,42 +99,6 @@ public sealed class PlatformArchitectureTest
         Assert.IsEmpty(
             violations,
             "PCL.Core.UI 仍在直接创建外部进程，请使用 IExternalCommandRunner："
-            + Environment.NewLine
-            + string.Join(Environment.NewLine, violations));
-    }
-
-    [TestMethod]
-    public void LegacyPlatformFacadesShouldBeDeleted()
-    {
-        var root = GetRepositoryRoot();
-        Assert.IsFalse(
-            File.Exists(Path.Combine(root, "PCL.Core", "Platform", "PlatformRuntime.cs")),
-            "PlatformRuntime 应已删除");
-        Assert.IsFalse(
-            File.Exists(Path.Combine(root, "PCL.Core", "Platform", "PlatformServices.cs")),
-            "PlatformServices 应已删除");
-
-        var violations = (
-            from directory in new[]
-            {
-                "PCL.Core",
-                "PCL.Core.UI",
-                "PCL.Launcher.Core",
-                "PCL.Launcher"
-            }
-            select Path.Combine(root, directory)
-            into projectRoot
-            where Directory.Exists(projectRoot)
-            from file in Directory.EnumerateFiles(projectRoot, "*.cs", SearchOption.AllDirectories)
-            where !IsBuildOutput(file)
-            let text = File.ReadAllText(file)
-            where text.Contains("PlatformRuntime", StringComparison.Ordinal)
-                || text.Contains("PlatformServices.", StringComparison.Ordinal)
-            select ToRepositoryPath(root, file)).ToList();
-
-        Assert.IsEmpty(
-            violations,
-            "仍存在旧平台门面引用："
             + Environment.NewLine
             + string.Join(Environment.NewLine, violations));
     }

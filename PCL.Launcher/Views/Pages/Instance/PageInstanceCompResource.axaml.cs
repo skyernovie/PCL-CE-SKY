@@ -391,7 +391,6 @@ public partial class PageInstanceCompResource
             page.ViewModel.SetCurrentFolder(string.Empty);
             page.ViewModel.ClearSelection();
             page.ReloadList();
-            HintService.Show(Hints.Info(Lang.Text("Instance.Left.Refreshing"), false));
         }
     }
 
@@ -732,6 +731,19 @@ public partial class PageInstanceCompResource
     }
 
     private async void ShowEntryInfo(LocalComp.LocalCompFile entry)
+    {
+        try
+        {
+            await ShowEntryInfoCoreAsync(entry);
+        }
+        catch (Exception ex)
+        {
+            LauncherCommon.Log(ex, "显示条目信息失败", LauncherLogLevel.Feedback,
+                userSummary: Lang.Text("Instance.Resource.Item.Info.FailedTitle"));
+        }
+    }
+
+    private async Task ShowEntryInfoCoreAsync(LocalComp.LocalCompFile entry)
     {
         if (entry.State == LocalComp.LocalCompFile.LocalFileStatus.Unavailable)
         {

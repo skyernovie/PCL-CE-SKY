@@ -51,13 +51,14 @@ public static class PageNavigationListBuilder
         Func<SubPageId, Control?>? pageProvider = null,
         Action<SubPageId>? onRefresh = null,
         Action<SubPageId>? onReset = null,
-        Thickness? categoryMargin = null)
+        Thickness? categoryMargin = null,
+        bool includeHidden = false)
     {
         panel.Children.Clear();
 
         var items = new List<(SubPageId, MyListItem)>();
         var groups = new List<(TextBlock, string)>();
-        var visible = page.VisibleSubPages(forceShow);
+        var visible = includeHidden ? page.SubPages : page.VisibleSubPages(forceShow);
         var orderedGroups = page
             .Groups
             .OrderBy(group => group.Order)
@@ -102,10 +103,10 @@ public static class PageNavigationListBuilder
                     MinPaddingRight = 35,
                     Height = 36d,
                     VerticalAlignment = VerticalAlignment.Top,
-                    SvgIcon = sub.IconKey,
+                    SvgIcon = sub.IconKey ?? "",
                     LogoScale = sub.LogoScale,
                     Tag = sub.Id,
-                    IsVisible = true
+                    IsVisible = forceShow || PageDescriptor.IsVisible(sub)
                 };
                 item.SetLocalizedValue(MyListItem.TitleProperty, sub.TitleKey);
                 item.Check += (sender, _) =>

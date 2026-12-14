@@ -145,7 +145,7 @@ public static partial class GameLaunch
                   || LoginProfile.HandleMicrosoftNotOwnedError(ex)
                   || LoginProfile.HandleMicrosoftCreateProfileError(ex))
         {
-            throw new IdentityModelException("$$", ex);
+            throw new UserAlreadyNotifiedException(ex);
         }
     }
 
@@ -281,6 +281,11 @@ public static partial class GameLaunch
         public override bool Equals(object? obj)
         {
             return obj is not null && obj.GetHashCode() == GetHashCode();
+        }
+
+        public override int GetHashCode()
+        {
+            return (int)LoginType;
         }
     }
 

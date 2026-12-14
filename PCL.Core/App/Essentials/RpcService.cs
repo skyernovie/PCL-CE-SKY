@@ -29,7 +29,9 @@ public class RpcException(string reason) : Exception
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Method)]
 [DependencyCollector<RpcFunction>("rpc-function", AttributeTargets.Method)]
 [DependencyCollector<string>("rpc-property", AttributeTargets.Property)]
+#pragma warning disable CS9113 // Parameter is unread.
 public sealed class RegisterRpc(string name) : Attribute;
+#pragma warning restore CS9113
 
 /// <summary>RPC 服务项</summary>
 [LifecycleService(LifecycleState.Loaded)]
@@ -62,18 +64,17 @@ public sealed partial class RpcService
         foreach (var (func, name) in items) AddFunction(name, func);
     }
 
-    [LifecycleDependencyInjection("rpc-property", AttributeTargets.Property)]
+    [DependencyInjectionPoint("rpc-property")]
     private static void _CollectRpcPropertyRegistry(
-        ImmutableList<(PropertyAccessor<string> prop, string name)> items)
+        PropertyAccessor<string> prop, string name)
     {
-        foreach (var (prop, name) in items)
-            AddProperty(
-                new RpcProperty(
-                    name,
-                    () => prop.Value,
-                    value => prop.Value = value ?? "",
-                    prop.CanSet
-                ));
+        AddProperty(
+            new RpcProperty(
+                name,
+                () => prop.Value,
+                value => prop.Value = value ?? "",
+                prop.CanSet
+            ));
     }
 
     private static bool _EchoPipeCallback(StreamReader reader, StreamWriter writer, Process? client)

@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using PCL.Core.App.IoC;
 using PCL.Core.App.Localization;
 using PCL.Core.Logging;
+using PCL.Core.UI.Animation.Core;
 using PCL.Core.UI.Background;
 using PCL.Navigation;
 using PCL.UI;
@@ -46,15 +47,15 @@ public partial class MainWindow : Window
         _extraButtons = PanExtraButtons;
         _background = new BackgroundLayer(PanForm, ImgBackImage);
         BackgroundHost.Attach(_background);
+        var effects = new StartupEffects(this, _titleBar, _background, _extraButtons);
         _ = new FileDragHandler(this);
         _ = new KeyboardHandler(this, PageLeftHost);
-        _ = new ExitFlow(this);
+        _ = new ExitFlow(this, effects.FinishWindowAnimation);
 
         PageRouter.Attach(PageLeftHost, PageRightHost);
-        PreloadLaunchPage();
         PageRouter.Navigated += OnNavigated;
         PageRouter.PageHostSwapped += OnPageHostSwapped;
-        PageRouter.PageChanged += _ => _extraButtons.RefreshAllStates();
+        PageRouter.PageChanged += OnPageChanged;
         PageLeftHost.SizeChanged += (_, _) => ScheduleLeftWidthUpdate();
         LocalizationService.LanguageChanged += OnLanguageChangedForLeftWidth;
 
@@ -80,6 +81,7 @@ public partial class MainWindow : Window
         Opened += (_, _) => UpdateLauncherDpi();
         ScalingChanged += (_, _) => UpdateLauncherDpi();
 
+        _titleBar.TabSelecting += effects.FinishWindowAnimation;
         _titleBar.TabSelected += PageRouter.Navigate;
         _titleBar.BackRequested += () => PageRouter.Back();
         _titleBar.HelpRequested += OpenHelp;
@@ -89,11 +91,6 @@ public partial class MainWindow : Window
 
         Closed += (_, _) => OnClosed();
 
-        Lifecycle.When(
-            LifecycleState.Running,
-            () => Dispatcher.UIThread.Post(() => PageRouter.Navigate(MainTab.Launch)));
-
-        var effects = new StartupEffects(this, _titleBar, _background, _extraButtons);
         Lifecycle.When(LifecycleState.WindowCreated, effects.Run);
 
         try
@@ -119,22 +116,6 @@ public partial class MainWindow : Window
             context.DialogPresenter.Attach(this, dialogLayer);
     }
 
-    /// <summary>在窗口显示前预创建启动页，避免首屏导航时再同步实例化页面。</summary>
-    private void PreloadLaunchPage()
-    {
-        try
-        {
-            if (PageRegistry.GetHost(PageIds.Launch) is not { } host) return;
-            var stack = new PageRoute(PageIds.Launch);
-            _ = host.GetLeft(stack);
-            _ = host.GetRight(stack);
-        }
-        catch (Exception ex)
-        {
-            LogWrapper.Debug("UI", $"启动页预加载失败：{ex.Message}");
-        }
-    }
-
     private void OnNavigated(PageNavigationState state)
     {
         _titleBar.UpdateState(state);
@@ -144,6 +125,11 @@ public partial class MainWindow : Window
     private void OnPageHostSwapped()
     {
         ScheduleLeftWidthUpdate();
+    }
+
+    private void OnPageChanged(PageRoute _)
+    {
+        _extraButtons.RefreshAllStates();
     }
 
     private void OnLanguageChangedForLeftWidth()
@@ -297,12 +283,13 @@ public partial class MainWindow : Window
 
     private async void OnClosed()
     {
-        PageRouter.Navigated -= OnNavigated;
-        PageRouter.PageHostSwapped -= OnPageHostSwapped;
-        LocalizationService.LanguageChanged -= OnLanguageChangedForLeftWidth;
-        BackgroundHost.Detach(_background);
         try
         {
+            PageRouter.Navigated -= OnNavigated;
+            PageRouter.PageHostSwapped -= OnPageHostSwapped;
+            PageRouter.PageChanged -= OnPageChanged;
+            LocalizationService.LanguageChanged -= OnLanguageChangedForLeftWidth;
+            BackgroundHost.Detach(_background);
             await _background.RemoveAsync();
         }
         catch (Exception ex)

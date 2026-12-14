@@ -206,6 +206,14 @@ public static class PageRouter
         _leftPage = left;
         CurrentPage = right;
 
+        if (oldLeft is null && oldRight is null)
+        {
+            SwapPageHosts(left, right, route, animateLeft);
+            PageHostSwapped?.Invoke();
+            EnterPage(left, right, route, animateLeft);
+            return;
+        }
+
         if (oldLeft is IPageView oldLeftView) oldLeftView.OnNavigatedFrom();
         if (animateLeft && oldLeft is IPageLeftContainer oldLeftPage)
             oldLeftPage.TriggerHideAnimation();
@@ -263,9 +271,8 @@ public static class PageRouter
             _leftHost.Width = double.NaN;
         }
 
-        if (ReferenceEquals(_rightHost?.Content, right))
-            _rightHost!.Content = null;
-        _rightHost?.Content = right;
+        if (!ReferenceEquals(_rightHost?.Content, right))
+            _rightHost!.Content = right;
         right.Opacity = 0d;
         _mountedLeft = left;
         _mountedRight = right;

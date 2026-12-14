@@ -10,6 +10,9 @@ internal static class PlatformStartup
     private static bool _initialized;
 
     public static IPlatformShellIntegration Shell => Current.Shell;
+    public static bool IsMacOS => OperatingSystem.IsMacOS();
+    public static bool IsWindows => OperatingSystem.IsWindows();
+    public static bool IsLinux => OperatingSystem.IsLinux();
 
     public static void Initialize(PlatformKind kind, string[] args)
     {

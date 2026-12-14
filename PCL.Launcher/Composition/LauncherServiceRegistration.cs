@@ -43,6 +43,7 @@ public static class LauncherServiceRegistration
         services.AddSingleton<PageViewFactory>();
         services.AddLauncherUi();
         UiServiceRegistration.Validate(services);
+        services.AddInstanceCategories();
 
         services.AddSingleton<IUpdatePolicy, WindowsUpdatePolicy>();
         services.AddSingleton<IPlatformFontProvider, WindowsFontProvider>();
@@ -67,6 +68,8 @@ public static class LauncherServiceRegistration
         services.AddTransient<PageDownloadCompDetail>();
         services.AddTransient<PageSetupLeftViewModel>();
         services.AddTransient<PageSetupJavaViewModel>();
+        services.AddTransient<PageSelectRightViewModel>();
+        services.AddTransient<PageInstanceOverallViewModel>();
 
         var provider = services.BuildServiceProvider(
             new ServiceProviderOptions
