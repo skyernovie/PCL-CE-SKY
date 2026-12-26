@@ -139,8 +139,14 @@ public static class UpdateManager
                     return;
 
                 LauncherCommon.Log($"[Update] 启动检查发现新版本：{manifest.Version}（{manifest.VersionCode}）");
-                LauncherCommon.RunInUi(() => UpdateUi.Current?.ShowHint(
-                    Lang.Text("Setup.Update.Auto.StartupFound", manifest.Version)));
+                LauncherCommon.RunInUi(() => UpdateUi.Current?.ShowMessageBox(
+                    Lang.Text("Setup.Update.Auto.StartupFound", manifest.Version),
+                    Lang.Text("Update.Title"),
+                    Lang.Text("Update.Action"),
+                    Lang.Text("Common.Action.Cancel"),
+                    "",
+                    false,
+                    () => UpdateUi.Current?.NavigateSetupUpdate()));
             }
             catch (Exception ex)
             {
