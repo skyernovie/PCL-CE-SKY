@@ -4087,13 +4087,13 @@
     <sys:String x:Key="Setup.Update.Info.Unknown">未知</sys:String>
     <sys:String x:Key="Link.Ipv6.Worlds.Hint">点击发现的世界可自动回填端口。</sys:String>
     <sys:String x:Key="Setup.Update.Auto.StartupFound">发现新版本 {0}，请到「设置 → 软件更新」下载更新</sys:String>
-    <sys:String x:Key="Startup.Notice.Title">关于 PCL（龙猫）与 PCL-CE 社区版</sys:String>
-    <sys:String x:Key="Startup.Notice.Content">**PCL（龙猫）已开启下载功能**&#xA;&#xA;PCL（龙猫）下载链接：[https://meloong.com/PCL](https://meloong.com/PCL)&#xA;&#xA;**PCL 启动器已暂停更新**&#xA;&#xA;**PCL-CE 社区版下载链接（GitHub 仓库）**：[{0}]({0})</sys:String>
+    <sys:String x:Key="Startup.Notice.Title">关于 PCL、PCL-CE 社区版与本启动器</sys:String>
+    <sys:String x:Key="Startup.Notice.Content">**1. PCL（龙猫）**：官方启动器已恢复正版下载功能，正版登录之后就能启动 MC 本体下载。&#xA;&#xA;下载链接：[https://meloong.com/PCL](https://meloong.com/PCL)&#xA;&#xA;**2. PCL-CE 社区版**：目前没有动静，可以尝试观望。&#xA;&#xA;GitHub 仓库：[{0}]({0})&#xA;&#xA;**3. 本启动器**：暂停更新。</sys:String>
     <sys:String x:Key="Startup.Notice.NeverShow">永不弹出</sys:String>
     <sys:String x:Key="Setup.Update.Notice.Title">重要公告</sys:String>
-    <sys:String x:Key="Setup.Update.Notice.Headline">PCL（龙猫）已开启下载功能，PCL 启动器已暂停更新</sys:String>
-    <sys:String x:Key="Setup.Update.Notice.OfficialPcl">PCL（龙猫）下载链接：https://meloong.com/PCL</sys:String>
-    <sys:String x:Key="Setup.Update.Notice.CeLine">PCL-CE 社区版下载链接（GitHub 仓库）：{0}</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.Headline">本启动器暂停更新</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.OfficialPcl">PCL（龙猫）：官方启动器已恢复正版下载功能，正版登录之后就能启动 MC 本体下载。下载：https://meloong.com/PCL</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.CeLine">PCL-CE 社区版：目前没有动静，可以尝试观望。GitHub 仓库：{0}</sys:String>
     <sys:String x:Key="Setup.Update.Notice.DownloadOfficial">下载 PCL（龙猫）</sys:String>
     <sys:String x:Key="Setup.Update.Notice.OpenGitHub">打开 PCL-CE 仓库</sys:String>
 </ResourceDictionary>

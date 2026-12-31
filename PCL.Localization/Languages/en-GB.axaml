@@ -4065,13 +4065,13 @@
     <sys:String x:Key="Setup.Update.Info.Unknown">Unknown</sys:String>
     <sys:String x:Key="Link.Ipv6.Worlds.Hint">Click a discovered world to fill in its port automatically.</sys:String>
     <sys:String x:Key="Setup.Update.Auto.StartupFound">New version {0} is available. Go to Settings → Software Update to download it.</sys:String>
-    <sys:String x:Key="Startup.Notice.Title">About PCL (Longmao) and PCL-CE Community Edition</sys:String>
-    <sys:String x:Key="Startup.Notice.Content">**PCL (Longmao) downloads are now available**&#xA;&#xA;PCL (Longmao) download link: [https://meloong.com/PCL](https://meloong.com/PCL)&#xA;&#xA;**The PCL launcher has paused updates**&#xA;&#xA;**PCL-CE Community Edition download link (GitHub repository)**: [{0}]({0})</sys:String>
+    <sys:String x:Key="Startup.Notice.Title">About PCL, PCL-CE Community Edition and This Launcher</sys:String>
+    <sys:String x:Key="Startup.Notice.Content">**1. PCL (Longmao)**: The official launcher has restored genuine-account downloads. After signing in with a genuine account, you can launch Minecraft downloads directly.&#xA;&#xA;Download link: [https://meloong.com/PCL](https://meloong.com/PCL)&#xA;&#xA;**2. PCL-CE Community Edition**: There has been no recent activity; you may want to wait and see.&#xA;&#xA;GitHub repository: [{0}]({0})&#xA;&#xA;**3. This launcher**: Updates are paused.</sys:String>
     <sys:String x:Key="Startup.Notice.NeverShow">Never show again</sys:String>
     <sys:String x:Key="Setup.Update.Notice.Title">Important Notice</sys:String>
-    <sys:String x:Key="Setup.Update.Notice.Headline">PCL (Longmao) downloads are available and the PCL launcher has paused updates</sys:String>
-    <sys:String x:Key="Setup.Update.Notice.OfficialPcl">PCL (Longmao) download link: https://meloong.com/PCL</sys:String>
-    <sys:String x:Key="Setup.Update.Notice.CeLine">PCL-CE Community Edition download link (GitHub repository): {0}</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.Headline">Updates for this launcher are paused</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.OfficialPcl">PCL (Longmao): The official launcher has restored genuine-account downloads. After signing in with a genuine account, Minecraft downloads are available. Download: https://meloong.com/PCL</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.CeLine">PCL-CE Community Edition: No recent activity; you may want to wait and see. GitHub repository: {0}</sys:String>
     <sys:String x:Key="Setup.Update.Notice.DownloadOfficial">Download PCL (Longmao)</sys:String>
     <sys:String x:Key="Setup.Update.Notice.OpenGitHub">Open PCL-CE Repository</sys:String>
 </ResourceDictionary>
