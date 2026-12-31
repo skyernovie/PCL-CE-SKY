@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PCL.Views.Pages.Download;
 using PCL.Views.Pages.Help;
 using PCL.Views.Pages.Log;
+using PCL.Views.Pages.Setup;
 using PCL.Views.Pages.Speed;
 
 namespace PCL.Navigation.Catalog;

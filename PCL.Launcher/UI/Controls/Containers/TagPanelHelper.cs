@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
-using PCL.Core.App.Localization;
 
 namespace PCL.UI.Controls;
 
@@ -27,21 +27,26 @@ internal static class TagPanelHelper
         IEnumerable<string>? keys,
         IBrush? foreground = null)
     {
-        var list = (keys ?? [])
-            .Where(key => !string.IsNullOrWhiteSpace(key))
-            .Select(key => (Key: key, Text: Lang.Text(key)))
-            .Where(item => !string.IsNullOrEmpty(item.Text))
-            .ToList();
-
         panel.Children.Clear();
-        panel.IsVisible = list.Count > 0;
-
-        foreach (var item in list)
+        if (keys is null)
         {
-            var label = CreateTextBlock(foreground);
-            label.SetLocalizedValue(TextBlock.TextProperty, item.Key);
-            panel.Children.Add(CreateBubble(label));
+            panel.IsVisible = false;
+            return;
         }
+
+        var labels = new List<TextBlock>();
+        foreach (var key in keys.Distinct())
+        {
+            if (string.IsNullOrWhiteSpace(key)) continue;
+            var label = CreateTextBlock(foreground);
+            label.SetLocalizedValue(TextBlock.TextProperty, key);
+            if (!string.IsNullOrEmpty(label.Text))
+                labels.Add(label);
+        }
+
+        panel.IsVisible = labels.Count > 0;
+        foreach (var label in labels.OrderBy(item => item.Text, StringComparer.CurrentCulture))
+            panel.Children.Add(CreateBubble(label));
     }
 
     /// <summary>
@@ -75,6 +80,7 @@ internal static class TagPanelHelper
         var label = new TextBlock
         {
             FontSize = 11d,
+            VerticalAlignment = VerticalAlignment.Center,
             Foreground = foreground ?? DefaultForeground
         };
         label.Classes.Add("ListItemTagText");
@@ -88,7 +94,8 @@ internal static class TagPanelHelper
             Background = DefaultBackground,
             Padding = new Thickness(3d, 1d, 3d, 1d),
             CornerRadius = new CornerRadius(3d),
-            Margin = new Thickness(0d, 0d, 4d, 0d),
+            Margin = new Thickness(0d, 0d, 3d, 0d),
+            UseLayoutRounding = false,
             Child = label
         };
         bubble.Classes.Add("ListItemTagBubble");

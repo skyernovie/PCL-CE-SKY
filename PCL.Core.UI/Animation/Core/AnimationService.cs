@@ -20,7 +20,7 @@ namespace PCL.Core.UI.Animation.Core;
 public sealed class AnimationService : GeneralService
 {
     private static readonly List<(IAnimation Animation, IAnimatable Target)> ActiveAnimations =
-        [with(8)];
+        new(8);
 
     private static readonly ConcurrentDictionary<string, IAnimation> NamedAnimations = new();
     private static AvaloniaRenderingClock? _clock;
@@ -45,10 +45,18 @@ public sealed class AnimationService : GeneralService
         get =>
             _speedOverride
             ?? (ConfigService.IsInitialized ? MapSpeedValue(Config.Debug.AnimationSpeed) : 1d);
-        set => _speedOverride = value;
+        set
+        {
+            // NaN 与无穷会让 IsInstant、ScaleDuration 得到自相矛盾的结果（NaN 甚至会被当成“播放中”），
+            // 直接在入口拒绝，保证 Speed 只保存有限值；±∞ 不视为瞬时模式，需要瞬时请设为 0 或 ≥ 200。
+            if (!double.IsFinite(value))
+                throw new ArgumentOutOfRangeException(nameof(value), "动画速度必须是有限值。");
+            _speedOverride = value;
+        }
     }
 
-    public static bool IsEnabled => Speed > 0d;
+    /// <summary>动画总开关；关闭或处于瞬时模式（速度 ≥ 200）时都不播放过渡。</summary>
+    public static bool IsEnabled => !IsInstant;
 
     public static bool IsInstant => Speed is <= 0d or >= 200d;
 
@@ -123,13 +131,14 @@ public sealed class AnimationService : GeneralService
         string name = "",
         bool refreshTime = false)
     {
-        Run(
-            new List<IAnimation>
-            {
-                animation
-            },
-            name,
-            refreshTime);
+        if (animation is null) return;
+
+        var parallel = new ParallelAnimationGroup
+        {
+            Name = name
+        };
+        parallel.Children.Add(animation);
+        parallel.RunFireAndForget(EmptyAnimatable.Instance);
     }
 
     public static void Run(
@@ -137,33 +146,37 @@ public sealed class AnimationService : GeneralService
         string name = "",
         bool refreshTime = false)
     {
-        var list = new List<IAnimation>();
+        var list = new List<IAnimation>(animations.Count);
         FlattenAnimations(animations, list);
         if (list.Count == 0) return;
 
-        var root = new SequentialAnimationGroup
-        {
-            Name = name
-        };
+        SequentialAnimationGroup? sequence = null;
         var parallel = new ParallelAnimationGroup();
 
         foreach (var animation in list)
         {
             if (animation is AnimationBase { After: true } && parallel.Children.Count > 0)
             {
-                root.Children.Add(parallel);
+                sequence ??= new SequentialAnimationGroup
+                {
+                    Name = name
+                };
+                sequence.Children.Add(parallel);
                 parallel = new ParallelAnimationGroup();
             }
 
             parallel.Children.Add(animation);
         }
 
-        if (parallel.Children.Count > 0)
-            root.Children.Add(parallel);
-        if (root.Children.Count == 0) return;
+        if (sequence is null)
+        {
+            parallel.Name = name;
+            parallel.RunFireAndForget(EmptyAnimatable.Instance);
+            return;
+        }
 
-        _ = refreshTime;
-        root.RunFireAndForget(EmptyAnimatable.Instance);
+        sequence.Children.Add(parallel);
+        sequence.RunFireAndForget(EmptyAnimatable.Instance);
     }
 
     public static Task FadeAsync(
@@ -359,20 +372,7 @@ public sealed class AnimationService : GeneralService
                 continue;
             }
 
-            try
-            {
-                if (animation is IClockSampledAnimation sampled)
-                    sampled.ArmClock(now);
-
-                animation.ComputeNextFrame(target)?.Apply();
-            }
-            catch (Exception ex)
-            {
-                LogWrapper.Warn(
-                    "Animation",
-                    $"动画帧应用失败：{animation.Name}，{ex.Message}");
-                animation.Cancel();
-            }
+            ApplyFrame(animation, target, now);
 
             if (IsTerminal(animation)
                 || animation is IClockSampledAnimation { IsClockFinished: true })
@@ -381,6 +381,24 @@ public sealed class AnimationService : GeneralService
 
         if (ActiveAnimations.Count == 0)
             StopClock();
+    }
+
+    private static void ApplyFrame(IAnimation animation, IAnimatable target, long now)
+    {
+        try
+        {
+            if (animation is IClockSampledAnimation sampled && !sampled.SampleClock(now))
+                return;
+
+            animation.ComputeNextFrame(target)?.Apply();
+        }
+        catch (Exception ex)
+        {
+            LogWrapper.Warn(
+                "Animation",
+                $"动画帧应用失败：{animation.Name}，{ex.Message}");
+            animation.Cancel();
+        }
     }
 
     private static bool IsTerminal(IAnimation animation)
@@ -394,6 +412,11 @@ public sealed class AnimationService : GeneralService
             animationBase.Status = AnimationStatus.Completed;
 
         ActiveAnimations.RemoveAt(index);
+        Complete(animation);
+    }
+
+    private static void Complete(IAnimation animation)
+    {
         try
         {
             animation.RaiseCompleted();
@@ -412,8 +435,9 @@ public sealed class AnimationService : GeneralService
                 new KeyValuePair<string, IAnimation>(animation.Name, animation));
     }
 
-    private static void _HandleNamedAnimationConflict(IAnimation animation)
+    internal static void RegisterAnimation(IAnimation animation)
     {
+        EnsureStarted();
         if (string.IsNullOrEmpty(animation.Name)) return;
 
         NamedAnimations.AddOrUpdate(
@@ -430,8 +454,7 @@ public sealed class AnimationService : GeneralService
 
     internal static Task PushAnimationAsync(IAnimation animation, IAnimatable target)
     {
-        EnsureStarted();
-        _HandleNamedAnimationConflict(animation);
+        RegisterAnimation(animation);
 
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         animation.Completed += (_, _) => tcs.TrySetResult();
@@ -439,14 +462,45 @@ public sealed class AnimationService : GeneralService
         return tcs.Task;
     }
 
-    internal static void PushAnimationFireAndForget(IAnimation animation, IAnimatable target)
+    internal static void PushAnimationFireAndForget(
+        IAnimation animation,
+        IAnimatable target,
+        TimeSpan delay,
+        CancellationToken cancellationToken = default)
     {
-        EnsureStarted();
-        _HandleNamedAnimationConflict(animation);
+        if (delay > TimeSpan.Zero)
+        {
+            AnimationTaskObserver.Observe(
+                PushDelayedAsync(animation, target, delay, cancellationToken),
+                "延迟启动动画失败");
+            return;
+        }
+
+        RegisterAnimation(animation);
         Enqueue(animation, target);
     }
 
-    private static void Enqueue(IAnimation animation, IAnimatable target)
+    private static async Task PushDelayedAsync(
+        IAnimation animation,
+        IAnimatable target,
+        TimeSpan delay,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (animation.Status == AnimationStatus.Canceled) return;
+        RegisterAnimation(animation);
+        Enqueue(animation, target);
+    }
+
+    internal static void Enqueue(IAnimation animation, IAnimatable target)
     {
         if (UiAccessProvider.CheckAccess())
             Activate(animation, target);
@@ -462,19 +516,15 @@ public sealed class AnimationService : GeneralService
 
         if (IsTerminal(animation))
         {
-            if (animation is AnimationBase { Status: AnimationStatus.Running } animationBase)
-                animationBase.Status = AnimationStatus.Completed;
-            try
-            {
-                animation.RaiseCompleted();
-            }
-            catch (Exception ex)
-            {
-                LogWrapper.Warn(
-                    "Animation",
-                    $"触发动画完成事件失败：{animation.Name}，{ex.Message}");
-            }
+            Complete(animation);
+            return;
+        }
 
+        if (animation is ActionAnimation { Delay.Ticks: > 0 }
+            && animation.GetType() == typeof(ActionAnimation))
+        {
+            ApplyFrame(animation, target, Stopwatch.GetTimestamp());
+            Complete(animation);
             return;
         }
 

@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using PCL.Core.App;
+using PCL.Install.Selection;
+using PCL.UI.Install;
 using PCL.Views.Pages.Download;
 using PCL.Views.Shell;
 using static PCL.Navigation.PageDescriptorFactory;
@@ -20,7 +22,9 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/boxes",
             "minecraft",
             0,
-            (sp, _) => ActivatorUtilities.CreateInstance<PageDownloadInstall>(sp),
+            (sp, _) => new PageDownloadInstall(
+                sp.GetRequiredService<IInstallLoaderSelectorFactory>(),
+                sp.GetRequiredService<IInstanceDefaultNameGenerator>()),
             refresh: true),
         Sub(
             PageIds.Download,
@@ -29,8 +33,7 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/puzzle",
             "community",
             1,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadCompPage>(sp, Comp.CompType.Mod),
+            (_, _) => new PageDownloadCompPage(Comp.CompType.Mod),
             refresh: true),
         Sub(
             PageIds.Download,
@@ -39,8 +42,7 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/package",
             "community",
             2,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadCompPage>(sp, Comp.CompType.ModPack),
+            (_, _) => new PageDownloadCompPage(Comp.CompType.ModPack),
             refresh: true),
         Sub(
             PageIds.Download,
@@ -49,8 +51,7 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/file-archive",
             "community",
             3,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadCompPage>(sp, Comp.CompType.DataPack),
+            (_, _) => new PageDownloadCompPage(Comp.CompType.DataPack),
             refresh: true),
         Sub(
             PageIds.Download,
@@ -59,10 +60,7 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/layers",
             "community",
             4,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadCompPage>(
-                    sp,
-                    Comp.CompType.ResourcePack),
+            (_, _) => new PageDownloadCompPage(Comp.CompType.ResourcePack),
             refresh: true),
         Sub(
             PageIds.Download,
@@ -71,8 +69,7 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/sparkles",
             "community",
             5,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadCompPage>(sp, Comp.CompType.Shader),
+            (_, _) => new PageDownloadCompPage(Comp.CompType.Shader),
             refresh: true),
         Sub(
             PageIds.Download,
@@ -81,8 +78,7 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/globe",
             "community",
             6,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadCompPage>(sp, Comp.CompType.World),
+            (_, _) => new PageDownloadCompPage(Comp.CompType.World),
             refresh: true),
         Sub(
             PageIds.Download,
@@ -91,7 +87,8 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/heart",
             "community",
             7,
-            (sp, _) => ActivatorUtilities.CreateInstance<PageDownloadCompFavorites>(sp)),
+            (_, _) => new PageDownloadCompFavorites(),
+            refresh: true),
         Sub(
             PageIds.Download,
             SubPageIds.DownloadClient,
@@ -99,7 +96,7 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/package",
             "install",
             8,
-            (sp, _) => ActivatorUtilities.CreateInstance<PageDownloadClient>(sp),
+            (_, _) => new PageDownloadClient(),
             visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
@@ -108,10 +105,9 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/gauge",
             "install",
             9,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
-                    sp,
-                    DownloadLoaderKind.OptiFine),
+            (sp, _) => new PageDownloadLoaderPage(
+                DownloadLoaderKind.OptiFine,
+                sp.GetRequiredService<ILoaderPageRegistry>()),
             visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
@@ -120,10 +116,9 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/anvil",
             "install",
             10,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
-                    sp,
-                    DownloadLoaderKind.Forge),
+            (sp, _) => new PageDownloadLoaderPage(
+                DownloadLoaderKind.Forge,
+                sp.GetRequiredService<ILoaderPageRegistry>()),
             visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
@@ -132,10 +127,9 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/cat",
             "install",
             11,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
-                    sp,
-                    DownloadLoaderKind.NeoForge),
+            (sp, _) => new PageDownloadLoaderPage(
+                DownloadLoaderKind.NeoForge,
+                sp.GetRequiredService<ILoaderPageRegistry>()),
             visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
@@ -144,10 +138,9 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/flask-conical",
             "install",
             12,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
-                    sp,
-                    DownloadLoaderKind.Cleanroom),
+            (sp, _) => new PageDownloadLoaderPage(
+                DownloadLoaderKind.Cleanroom,
+                sp.GetRequiredService<ILoaderPageRegistry>()),
             visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
@@ -156,10 +149,9 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/scroll",
             "install",
             13,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
-                    sp,
-                    DownloadLoaderKind.Fabric),
+            (sp, _) => new PageDownloadLoaderPage(
+                DownloadLoaderKind.Fabric,
+                sp.GetRequiredService<ILoaderPageRegistry>()),
             visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
@@ -168,10 +160,9 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/scroll",
             "install",
             14,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
-                    sp,
-                    DownloadLoaderKind.LegacyFabric),
+            (sp, _) => new PageDownloadLoaderPage(
+                DownloadLoaderKind.LegacyFabric,
+                sp.GetRequiredService<ILoaderPageRegistry>()),
             visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
@@ -180,10 +171,9 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/box",
             "install",
             15,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
-                    sp,
-                    DownloadLoaderKind.LabyMod),
+            (sp, _) => new PageDownloadLoaderPage(
+                DownloadLoaderKind.LabyMod,
+                sp.GetRequiredService<ILoaderPageRegistry>()),
             visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
@@ -192,10 +182,9 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/egg",
             "install",
             16,
-            (sp, _) =>
-                ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
-                    sp,
-                    DownloadLoaderKind.LiteLoader),
+            (sp, _) => new PageDownloadLoaderPage(
+                DownloadLoaderKind.LiteLoader,
+                sp.GetRequiredService<ILoaderPageRegistry>()),
             visible: InstallVisible, refresh: true)
     ];
 

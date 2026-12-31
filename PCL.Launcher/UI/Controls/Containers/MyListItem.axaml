@@ -28,7 +28,7 @@
                 Grid.RowSpan="99"
                 Background="{DynamicResource ColorBrush7}"
                 BorderBrush="{DynamicResource ColorBrush6}"
-                BorderThickness="1"
+                BorderThickness="{DynamicResource ListItemBorderThickness}"
                 Classes="ListItemBack"
                 CornerRadius="6"
                 IsHitTestVisible="False"
@@ -59,32 +59,10 @@
                    HorizontalAlignment="Left"
                    IsHitTestVisible="False"
                    TextTrimming="CharacterEllipsis" />
-
-        <StackPanel x:Name="PanTagsElement"
-                    Grid.Row="2"
-                    Grid.Column="3"
-                    Margin="3.5,0,-3,0"
-                    HorizontalAlignment="Left"
-                    IsHitTestVisible="False"
-                    IsVisible="False"
-                    Orientation="Horizontal"
-                    VerticalAlignment="Bottom" />
-
-        <TextBlock x:Name="LabInfoElement"
-                   Grid.Row="2"
-                   Grid.Column="4"
-                   Margin="4,0,0,0"
-                   FontSize="12"
-                   HorizontalAlignment="Left"
-                   IsHitTestVisible="False"
-                   IsVisible="False"
-                   Opacity="0.6"
-                   TextTrimming="CharacterEllipsis" />
     </Grid>
 
     <Border x:Name="FocusRingElement"
             Margin="-2"
             Classes="FocusRing"
-            IsHitTestVisible="False"
-            ZIndex="1000" />
+            IsHitTestVisible="False" />
 </Grid>

@@ -44,10 +44,10 @@ public static class HiddenFeatureState
 /// <summary>主窗口级键盘与鼠标快捷键： Esc 返回、F11 切换隐藏实例、F12 切换功能隐藏、F5 刷新当前页、Enter 启动游戏、Alt 抑制系统菜单、鼠标侧键返回。</summary>
 public sealed class KeyboardHandler
 {
-    private readonly ContentControl? _leftHost;
+    private readonly PageViewport? _leftHost;
     private readonly Window _window;
 
-    public KeyboardHandler(Window window, ContentControl? leftHost)
+    internal KeyboardHandler(Window window, PageViewport? leftHost)
     {
         _window = window;
         _leftHost = leftHost;

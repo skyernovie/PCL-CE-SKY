@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -46,7 +48,8 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
     private readonly TextBlock _labHint1;
     private readonly TextBlock _labHint2;
     private readonly TextBlock _labLog;
-    private PageHomepageNewsView? _newsView;
+
+    private readonly StringBuilder _launchLog = new();
     private readonly MyScrollViewer _panBack;
     private readonly StackPanel _panCustom;
     private readonly MyCard _panHint;
@@ -58,8 +61,13 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
     private FileSystemWatcher? _homepageLiveWatcher;
     private bool _initialContentPending;
     private string? _lastWpfToastSource;
+    private bool _logUpdatePending;
+    private PageHomepageNewsView? _newsView;
+    private int _patchVersion;
     private HomepageContent? _pendingBackgroundContent;
     private int _refreshVersion;
+    private string? _renderedXaml;
+    private bool _showLog;
 
     public PageLaunchRight()
     {
@@ -78,6 +86,8 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
         FileDragHandler.CustomHomepageDropped += _ => ForceRefresh();
 
         _panHint.IsVisible = States.Hint.CEMessage;
+        _panCustom.SizeChanged += (_, e) =>
+            _panHint.Margin = new Thickness(0d, e.NewSize.Height > 0d ? 15d : 0d, 0d, 15d);
         _labHint1.SetLocalizedValue(TextBlock.TextProperty, "Launch.Right.CommunityHint.Message");
         _labHint2.SetLocalizedValue(
             TextBlock.TextProperty,
@@ -92,13 +102,20 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
             LauncherCommon.ModeDebugChanged += OnModeDebugChanged;
             OnModeDebugChanged(LauncherCommon.ModeDebug);
             _panBack.ScrollToHome();
-            EnsureHomepageLiveWatcher();
             // 首次进入不主动清缓存：有缓存时先显示缓存并在后台检查新版本。
             RefreshContent();
         };
         Unloaded += (_, _) =>
         {
+            Interlocked.Increment(ref _refreshVersion);
+            _pendingBackgroundContent = null;
+            _renderedXaml = null;
             LauncherCommon.ModeDebugChanged -= OnModeDebugChanged;
+            lock (_launchLog)
+            {
+                _showLog = false;
+            }
+
             DisposeHomepageLiveWatcher();
         };
     }
@@ -113,26 +130,57 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
 
     public void AppendLaunchLog(string text)
     {
-        if (Dispatcher.UIThread.CheckAccess())
-            _labLog.Text += text;
-        else
-            Dispatcher.UIThread.Post(() => _labLog.Text += text);
+        lock (_launchLog)
+        {
+            _launchLog.Append(text);
+            ScheduleLogUpdate();
+        }
+    }
+
+    private void ScheduleLogUpdate()
+    {
+        if (!_showLog || _logUpdatePending) return;
+        _logUpdatePending = true;
+        Dispatcher.UIThread.Post(UpdateLog, DispatcherPriority.Background);
+    }
+
+    private void UpdateLog()
+    {
+        string text;
+        lock (_launchLog)
+        {
+            _logUpdatePending = false;
+            if (!_showLog) return;
+            text = _launchLog.ToString();
+        }
+
+        _labLog.Text = text;
     }
 
     private void OnModeDebugChanged(bool enabled)
     {
-        if (Dispatcher.UIThread.CheckAccess())
-            _panLog.IsVisible = enabled;
-        else
-            Dispatcher.UIThread.Post(() => _panLog.IsVisible = enabled);
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => OnModeDebugChanged(enabled));
+            return;
+        }
+
+        _panLog.IsVisible = enabled;
+        lock (_launchLog)
+        {
+            _showLog = enabled && IsLoaded;
+        }
+
+        if (enabled) UpdateLog();
     }
 
     public void ClearLaunchLog()
     {
-        if (Dispatcher.UIThread.CheckAccess())
-            _labLog.Text = "";
-        else
-            Dispatcher.UIThread.Post(() => _labLog.Text = "");
+        lock (_launchLog)
+        {
+            _launchLog.Clear();
+            ScheduleLogUpdate();
+        }
     }
 
     public override void OnNavigatedTo(PageParameter? parameter)
@@ -156,15 +204,21 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
         var version = Interlocked.Increment(ref _refreshVersion);
         _initialContentPending = true;
         _pendingBackgroundContent = null;
-        EnsureHomepageLiveWatcher();
+        _renderedXaml = null;
+        if (IsLoaded) EnsureHomepageLiveWatcher();
 
         Task.Run(() =>
         {
+            if (version != Volatile.Read(ref _refreshVersion)) return;
             HomepageContent content;
             try
             {
                 content = HomepageSource.Resolve(
-                    ShowHomepageLoadingHint,
+                    () =>
+                    {
+                        if (version == Volatile.Read(ref _refreshVersion))
+                            ShowHomepageLoadingHint();
+                    },
                     updated => LauncherCommon.RunInUi(() =>
                     {
                         if (version != Volatile.Read(ref _refreshVersion))
@@ -195,11 +249,11 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
                         return;
                     }
 
+                    if (!IsLoaded) return;
                     if (content.IsLoading)
                     {
                         // 新下载没有可复用的缓存：按 WPF 行为先清空旧页。
                         _panCustom.Children.Clear();
-                        _panHint.Margin = new Thickness(0d, 0d, 0d, 15d);
                         return;
                     }
 
@@ -291,7 +345,7 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
             return;
         }
 
-        LoadContent(content);
+        if (IsLoaded) LoadContent(content);
     }
 
     private void LoadContent(HomepageContent content)
@@ -304,17 +358,28 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
             case HomepageSourceKind.Blank:
                 LogWrapper.Info("Launch", "[Page] 实例化：清空主页 UI，来源为空");
                 _panCustom.Children.Clear();
-                _panHint.Margin = new Thickness(0d, 0d, 0d, 15d);
                 break;
 
-            case HomepageSourceKind.Removed:
-                DialogService.Instance.ShowNotification(
-                    new TextDialogRequest
-                    {
-                        Title = Lang.Text("Common.Dialog.Title"),
-                        Content = Lang.Text("Launch.Homepage.Preset.EchoCave.Removed"),
-                        Buttons = DialogButtons.Ok
-                    });
+            case HomepageSourceKind.Unavailable:
+                _panCustom.Children.Clear();
+                var hint = new MyHint
+                {
+                    Theme = MyHint.Themes.Yellow
+                };
+                hint.SetLocalizedValue(MyHint.TextProperty, "Launch.Homepage.Preset.Unavailable");
+                var settings = new MyButton
+                {
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Margin = new Thickness(0, 10, 0, 15),
+                    Height = 35,
+                    Padding = new Thickness(13, 0)
+                };
+                settings.SetLocalizedValue(
+                    MyButton.TextProperty,
+                    "Launch.Homepage.Preset.OpenSettings");
+                settings.Click += (_, _) => PageRouter.Navigate(PageIds.Setup, SubPageIds.SetupUi);
+                _panCustom.Children.Add(hint);
+                _panCustom.Children.Add(settings);
                 break;
 
             case HomepageSourceKind.Trivia:
@@ -356,6 +421,7 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
         }
 
         var xaml = PageHelpDetailViewModel.ReplaceArguments(content.Xaml);
+        if (xaml == _renderedXaml) return;
         if (!HomepageXamlFormatDetector.IsXaml(xaml))
         {
             LogWrapper.Error(
@@ -388,6 +454,7 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
 
             _panCustom.Children.Clear();
             _panCustom.Children.Add(avaloniaResult.Root);
+            _renderedXaml = xaml;
             ApplyHomepageLivePatchesFromFile();
             return;
         }
@@ -421,6 +488,7 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
         foreach (var control in rendered.Controls)
             _panCustom.Children.Add(control);
 
+        _renderedXaml = xaml;
         ApplySanitizeHints(rendered);
         ApplyHomepageLivePatchesFromFile();
     }
@@ -535,6 +603,7 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
 
     private void DisposeHomepageLiveWatcher()
     {
+        _patchVersion++;
         try
         {
             _homepageLiveWatcher?.Dispose();
@@ -573,6 +642,7 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
     {
         LauncherCommon.RunInUi(() =>
         {
+            if (!IsLoaded || _homepageLiveWatcher is null) return;
             _homepageLivePatchTimer ??= new DispatcherTimer
             {
                 Interval = TimeSpan.FromMilliseconds(120)
@@ -590,7 +660,7 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
         ApplyHomepageLivePatchesFromFile();
     }
 
-    private void ApplyHomepageLivePatchesFromFile()
+    private async void ApplyHomepageLivePatchesFromFile()
     {
         if (_panCustom.Children.Count == 0)
             return;
@@ -598,23 +668,27 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
             return;
 
         var file = Path.Combine(Paths.Data, HomepageLivePatchFileName);
-        if (!File.Exists(file))
-            return;
-
+        var request = ++_patchVersion;
+        var version = _refreshVersion;
         try
         {
-            var token = JsonNode.Parse(
-                ReadHomepageLivePatchFile(file),
-                new JsonNodeOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                },
-                new JsonDocumentOptions
-                {
-                    CommentHandling = JsonCommentHandling.Skip,
-                    AllowTrailingCommas = true
-                });
-            if (token is null)
+            var token = await Task.Run(() => File.Exists(file)
+                ? JsonNode.Parse(
+                    ReadHomepageLivePatchFile(file),
+                    new JsonNodeOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    },
+                    new JsonDocumentOptions
+                    {
+                        CommentHandling = JsonCommentHandling.Skip,
+                        AllowTrailingCommas = true
+                    })
+                : null);
+            if (token is null
+                || request != _patchVersion
+                || version != _refreshVersion
+                || Config.Preference.Homepage.Type != 1)
                 return;
 
             foreach (var patch in EnumerateHomepageLivePatches(token))
@@ -689,7 +763,7 @@ public partial class PageLaunchRight : MyPageRight, IRefreshable
                 return;
 
             var marker = JsonNode.Parse(
-                ReadHomepageLivePatchFile(file),
+                File.ReadAllText(file),
                 new JsonNodeOptions
                 {
                     PropertyNameCaseInsensitive = true

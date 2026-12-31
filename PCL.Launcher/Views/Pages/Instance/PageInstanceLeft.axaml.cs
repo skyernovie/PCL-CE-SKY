@@ -10,6 +10,7 @@ namespace PCL.Views.Pages.Instance;
 public partial class PageInstanceLeft : MyPageLeft, IRefreshable
 {
     private readonly List<(SubPageId SubPage, MyListItem Item)> _items = [];
+    private IReadOnlyList<PageInstanceLeftEntry>? _entries;
     private bool _isBuilding;
     private bool _resetting;
 
@@ -19,7 +20,7 @@ public partial class PageInstanceLeft : MyPageLeft, IRefreshable
         ViewModel.Attach();
         Current = this;
         AnimatedControl = PanItem;
-        AttachedToVisualTree += (_, _) => RefreshOnNavigate();
+        AttachedToVisualTree += (_, _) => RefreshOnNavigate(PageRouter.Current.Parameter);
         DetachedFromVisualTree += (_, _) => ViewModel.InvalidateRefresh();
     }
 
@@ -42,13 +43,7 @@ public partial class PageInstanceLeft : MyPageLeft, IRefreshable
 
     public override void OnNavigatedTo(PageParameter? parameter)
     {
-        if (ViewModel.NavigateTo(parameter))
-            BuildItems();
-        RefreshChecked();
-    }
-
-    public override void OnNavigatedFrom()
-    {
+        RefreshOnNavigate(parameter);
     }
 
     /// <summary>实例分类或 Mod 可用性变化后重建左栏。</summary>
@@ -58,11 +53,10 @@ public partial class PageInstanceLeft : MyPageLeft, IRefreshable
         RefreshOnNavigate();
     }
 
-    private void RefreshOnNavigate()
+    private void RefreshOnNavigate(PageParameter? parameter = null)
     {
-        if (!ViewModel.TryBeginRefresh())
-            return;
-        BuildItems();
+        if (ViewModel.NavigateTo(parameter))
+            BuildItems();
         RefreshChecked();
     }
 
@@ -73,10 +67,13 @@ public partial class PageInstanceLeft : MyPageLeft, IRefreshable
         _isBuilding = true;
         try
         {
+            var entries = ViewModel.BuildEntries();
+            if (_entries is not null && _entries.SequenceEqual(entries)) return;
+            _entries = null;
             PanItem.Children.Clear();
             _items.Clear();
 
-            foreach (var entry in ViewModel.BuildEntries())
+            foreach (var entry in entries)
             {
                 if (entry.IsSection)
                 {
@@ -87,6 +84,8 @@ public partial class PageInstanceLeft : MyPageLeft, IRefreshable
                 if (entry.Item is { } item)
                     AddItem(item);
             }
+
+            _entries = entries;
         }
         finally
         {
@@ -115,6 +114,16 @@ public partial class PageInstanceLeft : MyPageLeft, IRefreshable
                 PageInstanceLeftViewModel.ChangePage(target);
         };
 
+        if (definition.IsResetButton || definition.RefreshType is not null)
+            item.SetDeferredButtons(() => CreateButtons(definition));
+
+        _items.Add((definition.SubPage, item));
+        PanItem.Children.Add(item);
+        return item;
+    }
+
+    private IEnumerable<MyIconButton> CreateButtons(PageInstanceLeftItem definition)
+    {
         var buttons = new List<MyIconButton>();
         if (definition.IsResetButton)
         {
@@ -140,17 +149,11 @@ public partial class PageInstanceLeft : MyPageLeft, IRefreshable
             buttons.Add(refreshButton);
         }
 
-        if (buttons.Count > 0)
-            item.Buttons = [.. buttons];
-
-        _items.Add((definition.SubPage, item));
-        PanItem.Children.Add(item);
-        return item;
+        return buttons;
     }
 
     private static TextBlock CreateSectionTitle(string titleKey)
     {
-        // WPF 实例左栏使用 13,6,5,4；共享 SectionTitle 的 18 上边距用于其它页面，这里局部覆盖。
         var title = new TextBlock
         {
             Margin = new Thickness(13d, 6d, 5d, 4d)

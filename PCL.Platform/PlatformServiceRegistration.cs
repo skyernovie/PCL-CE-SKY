@@ -15,6 +15,7 @@ public static class PlatformServiceRegistration
         services.AddSingleton<IExternalCommandRunner, ExternalCommandRunner>();
         services.AddSingleton<IElevationService, PlatformElevationService>();
         services.AddSingleton<IProcessLauncher, PlatformProcessLauncher>();
+        services.AddSingleton<IPlatformFontProvider, WindowsFontProvider>();
 
         services.AddSingleton<ISystemProxyProvider, WindowsSystemProxyProvider>();
         services.AddSingleton<IWindowInterop, WindowsWindowInterop>();

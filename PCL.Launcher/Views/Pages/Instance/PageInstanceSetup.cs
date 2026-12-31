@@ -13,6 +13,11 @@ namespace PCL.Views.Pages.Instance;
 /// </summary>
 public partial class PageInstanceSetup : MyPageRight
 {
+    private static readonly string[] InvalidInfoCharacters = ["\"", "“", "”"];
+
+    private static readonly string[] InvalidServerCharacters =
+        [.. InvalidInfoCharacters, "http://", "https://"];
+
     private readonly DispatcherTimer _ramTimer;
     private MyButton _btnAuthLock = null!;
     private MyButton _btnLittleSkin = null!;
@@ -87,6 +92,7 @@ public partial class PageInstanceSetup : MyPageRight
 
     public void Reload()
     {
+        using var controlScope = AnimationService.SuspendControl();
         _syncing = true;
         try
         {
@@ -172,7 +178,8 @@ public partial class PageInstanceSetup : MyPageRight
             if (_syncing) return;
             ViewModel.SetInfo(_textInfo.Text ?? string.Empty);
         };
-        _textInfo.ValidateRules.Add(new BlacklistValidator(["\"", "“", "”"]));
+        _textInfo.TextValidator = static text =>
+            BlacklistValidator.GetFirstError(text, InvalidInfoCharacters);
         _comboJava.DropDownOpened += (_, _) => RefreshJavaCombo();
         _comboJava.SelectionChanged += (_, _) =>
         {
@@ -192,13 +199,9 @@ public partial class PageInstanceSetup : MyPageRight
         };
 
         _comboLoginRequire.SelectionChanged += (_, _) => OnLoginRequireChanged();
-        _textAuthServer.ValidateRules.Add(new HttpValidator());
+        _textAuthServer.TextValidator = static text => HttpValidator.GetFirstError(text);
         _textAuthServer.LostFocus += (_, _) => NormalizeAuthServer();
-        _textAuthRegister.ValidateRules.Add(
-            new HttpValidator
-            {
-                AllowsNullOrEmpty = true
-            });
+        _textAuthRegister.TextValidator = static text => HttpValidator.GetFirstError(text, true);
         _textAuthRegister.TextChanged += (_, _) =>
         {
             if (_syncing) return;
@@ -209,8 +212,8 @@ public partial class PageInstanceSetup : MyPageRight
             if (_syncing) return;
             ViewModel.SetAuthDisplayName(_textAuthName.Text ?? string.Empty);
         };
-        _textServerEnter.ValidateRules.Add(
-            new BlacklistValidator(["\"", "“", "”", "http://", "https://"]));
+        _textServerEnter.TextValidator = static text =>
+            BlacklistValidator.GetFirstError(text, InvalidServerCharacters);
         _textServerEnter.TextChanged += (_, _) =>
         {
             if (_syncing) return;
@@ -365,20 +368,18 @@ public partial class PageInstanceSetup : MyPageRight
         }
     }
 
-    private void ApplyRamState()
+    private void ApplyRamState(bool animate = false)
     {
-        var columns = PanRamDisplay.ColumnDefinitions;
-        columns[0].Width = new GridLength(
-            Math.Max(0.01d, ViewModel.RamUsedWeight),
-            GridUnitType.Star);
-        columns[1].Width = new GridLength(
-            Math.Max(0.01d, ViewModel.RamGameWeight),
-            GridUnitType.Star);
-        columns[2].Width = new GridLength(
-            Math.Max(0.01d, ViewModel.RamEmptyWeight),
-            GridUnitType.Star);
-        _sliderRamMax.MaxValue = (int)Math.Max(1d, ViewModel.RamMaxValue);
-        _sliderRamInitial.MaxValue = (int)Math.Max(1d, ViewModel.RamMaxValue);
+        var maxTick = (int)Math.Max(1d, ViewModel.RamMaxValue);
+        _sliderRamMax.MaxValue = maxTick;
+        _sliderRamInitial.MaxValue = maxTick;
+        PanRamDisplay.Update(
+            new RamVisualState(
+                ViewModel.RamUsedWeight,
+                ViewModel.RamGameWeight,
+                ViewModel.RamEmptyWeight,
+                maxTick),
+            animate);
         _hintRam32.IsVisible = ViewModel.Ram32WarningVisible;
         _hintRamHigh.IsVisible = ViewModel.RamHighWarningVisible;
     }
@@ -552,13 +553,23 @@ public partial class PageInstanceSetup : MyPageRight
             return;
         ViewModel.SetMemorySolution(solution);
         SetMemorySolution(solution);
-        RefreshRam();
+        ApplyRamState(true);
     }
 
     private void SaveMemoryValues()
     {
         ViewModel.SetMemoryValues(_sliderRamMax.Value, _sliderRamInitial.Value);
-        RefreshRam();
+        _syncing = true;
+        try
+        {
+            _sliderRamInitial.Value = (int)ViewModel.CustomInitialMemorySize;
+        }
+        finally
+        {
+            _syncing = false;
+        }
+
+        ApplyRamState(true);
     }
 
     private void RefreshRam()
@@ -566,7 +577,7 @@ public partial class PageInstanceSetup : MyPageRight
         if (ViewModel.Instance is null)
             return;
         ViewModel.RefreshRam();
-        ApplyRamState();
+        ApplyRamState(true);
     }
 
     #endregion

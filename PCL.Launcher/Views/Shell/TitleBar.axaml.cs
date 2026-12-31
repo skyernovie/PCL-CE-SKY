@@ -26,6 +26,8 @@ public partial class TitleBar : UserControl
 
     private const string InnerTitleAnimationKey = "TitleBar Inner Title";
 
+    private const string TitleGradientAnimationKey = "TitleBar Theme Gradient";
+
     private readonly double _defaultHeight;
 
     private readonly Dictionary<MainTab, MyRadioButton> _tabButtons = [];
@@ -45,8 +47,9 @@ public partial class TitleBar : UserControl
         _tabSelectionIndicator = new RadioButtonSelectionIndicator(
             PanTitleTabs,
             TabSelectionIndicator,
-            PanTitleSelect);
-        BuildMainTabs();
+            PanTitleSelect,
+            stretch: true);
+        BuildMainTabs(MainTab.Launch);
         AddHandler(
             PointerPressedEvent,
             Root_OnPointerPressed,
@@ -65,6 +68,11 @@ public partial class TitleBar : UserControl
             HiddenFeatureState.Changed -= OnHiddenFeatureStateChanged;
             ThemeService.ColorThemeChanged -= _OnColorThemeChanged;
             ThemeService.ColorModeChanged -= _OnColorModeChanged;
+            if (AnimationService.IsAnimationRunning(TitleGradientAnimationKey))
+            {
+                AnimationService.CancelAnimationByName(TitleGradientAnimationKey);
+                TitleThemeGradient.Background = ThemeTitleBarBrushBuilder.Build();
+            }
         };
     }
 
@@ -77,16 +85,11 @@ public partial class TitleBar : UserControl
         }
 
         var previous = _tabButtons.FirstOrDefault(pair => pair.Value.Checked).Key;
-        BuildMainTabs();
-        if (MainTabDescriptor.Normalize(previous) != previous)
-        {
-            SetTabChecked(MainTab.Launch);
-            PageRouter.Navigate(MainTab.Launch);
-        }
-        else
-        {
-            SetTabChecked(previous);
-        }
+        var selected = MainTabDescriptor.Normalize(previous);
+        BuildMainTabs(selected);
+        Dispatcher.UIThread.Post(_tabSelectionIndicator.Update);
+        if (selected != previous)
+            PageRouter.Navigate(selected);
     }
 
     private bool CanAnimateShell =>
@@ -96,20 +99,20 @@ public partial class TitleBar : UserControl
 
     private void _OnColorThemeChanged(ColorTheme theme)
     {
-        RefreshTitleAppearanceOnUi();
+        RefreshTitleAppearanceOnUi(animateGradient: false);
     }
 
     private void _OnColorModeChanged(bool isDarkMode, ColorTheme theme)
     {
-        RefreshTitleAppearanceOnUi();
+        RefreshTitleAppearanceOnUi(animateGradient: true);
     }
 
-    private void RefreshTitleAppearanceOnUi()
+    private void RefreshTitleAppearanceOnUi(bool animateGradient)
     {
         if (Dispatcher.UIThread.CheckAccess())
-            RefreshTitleAppearance();
+            RefreshTitleAppearance(animateGradient);
         else
-            Dispatcher.UIThread.Post(RefreshTitleAppearance);
+            Dispatcher.UIThread.Post(() => RefreshTitleAppearance(animateGradient));
     }
 
     public event Action<MainTab>? TabSelected;
@@ -123,7 +126,10 @@ public partial class TitleBar : UserControl
 
     public event Action? CloseRequested;
 
-    public void RefreshTitleAppearance()
+    /// <param name="animateGradient">
+    ///     为 true（仅深浅色切换）时，若标题栏原本就是自定义主题的三段渐变背景，则让各停止点从当前颜色平滑过渡到新主题色。
+    /// </param>
+    public void RefreshTitleAppearance(bool animateGradient = false)
     {
         var type = EffectiveTitleType();
         ShapeTitleLogo.IsVisible = type == 1;
@@ -146,7 +152,39 @@ public partial class TitleBar : UserControl
             }
 
         ApplyLeftAlign(Config.Preference.TopBarLeftAlign, type);
-        TitleThemeGradient.Background = ThemeTitleBarBrushBuilder.Build();
+        ApplyTitleGradient(ThemeTitleBarBrushBuilder.Build(), animateGradient);
+    }
+
+    private void ApplyTitleGradient(LinearGradientBrush? target, bool animate)
+    {
+        if (animate
+            && target is not null
+            && TitleThemeGradient.Background is LinearGradientBrush current
+            && current.GradientStops.Count == target.GradientStops.Count
+            && current.GradientStops.Count > 0
+            && CanAnimateShell
+            && !AnimationService.IsInstant)
+        {
+            var targetColors = target.GradientStops.Select(stop => stop.Color).ToArray();
+            AnimationService.CancelAnimationByName(TitleGradientAnimationKey);
+            AnimationService.Run(
+                new List<IAnimation>
+                {
+                    new GradientColorAnimation(current, targetColors, ThemeTransition.DurationMilliseconds),
+                    new ActionAnimation(
+                        () =>
+                        {
+                            if (ReferenceEquals(TitleThemeGradient.Background, current))
+                                TitleThemeGradient.Background = target;
+                        },
+                        true)
+                },
+                TitleGradientAnimationKey);
+            return;
+        }
+
+        AnimationService.CancelAnimationByName(TitleGradientAnimationKey);
+        TitleThemeGradient.Background = target;
     }
 
     public void UpdateState(PageNavigationState state)
@@ -295,7 +333,7 @@ public partial class TitleBar : UserControl
         if (control.RenderTransform is TranslateTransform transform) transform.X = 0d;
     }
 
-    private void BuildMainTabs()
+    private void BuildMainTabs(MainTab selected)
     {
         PanTitleTabs.Children.Clear();
         _tabButtons.Clear();
@@ -307,9 +345,9 @@ public partial class TitleBar : UserControl
         {
             var button = new MyRadioButton
             {
+                Checked = descriptor.Id == selected,
                 SvgIcon = descriptor.IconKey,
                 LogoScale = descriptor.LogoScale,
-                ColorType = MyRadioButton.ColorState.White,
                 UseExternalSelectionIndicator = true,
                 Padding = new Thickness(2d, 0d),
                 Margin = new Thickness(5d, 0d),
@@ -325,8 +363,8 @@ public partial class TitleBar : UserControl
     private void SetTabChecked(MainTab tab)
     {
         var target = MainTabDescriptor.Normalize(tab);
-        foreach (var (id, button) in _tabButtons)
-            button.Checked = id == target;
+        if (_tabButtons.TryGetValue(target, out var button) && !button.Checked)
+            button.Checked = true;
         Dispatcher.UIThread.Post(_tabSelectionIndicator.Update);
     }
 
@@ -389,7 +427,7 @@ public partial class TitleBar : UserControl
 
         try
         {
-            window.BeginMoveDrag(e);
+            PlatformStartup.Shell.BeginMoveDrag(window, e);
             e.Handled = true;
         }
         catch

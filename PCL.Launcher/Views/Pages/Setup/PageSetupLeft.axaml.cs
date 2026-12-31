@@ -1,7 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 using PCL.Core.App.Localization;
-using PCL.Core.UI.Hints;
 using PCL.Navigation;
 using PCL.UI.Controls;
 using PCL.UI.Controls.Navigation;
@@ -31,7 +30,7 @@ public partial class PageSetupLeft : MyPageLeft
 
         HiddenSettingChanged += OnHiddenStateChanged;
         HiddenFeatureState.Changed += OnHiddenStateChanged;
-        Loaded += (_, _) => ApplyHiddenState();
+        AttachedToVisualTree += (_, _) => EnsureItems();
     }
 
     public event Action<SubPageId>? PageSelected;
@@ -41,22 +40,20 @@ public partial class PageSetupLeft : MyPageLeft
     public void AttachPageProvider(Func<SubPageId, Control?> provider)
     {
         _pageProvider = provider;
+        Dispatcher.UIThread.Post(EnsureItems, DispatcherPriority.Background);
+    }
+
+    private void EnsureItems()
+    {
+        if (_items.Count != 0) return;
         BuildItems();
-        ApplyHiddenState();
-    }
-
-    public override void OnNavigatedTo(PageParameter? parameter)
-    {
-        ApplyHiddenState();
-    }
-
-    public override void OnNavigatedFrom()
-    {
+        Select(_viewModel.PageId);
     }
 
     public void Select(SubPageId subPage)
     {
         _viewModel.PageId = subPage;
+        if (_items.Count == 0) return;
         _isSynchronizing = true;
         try
         {
@@ -74,14 +71,21 @@ public partial class PageSetupLeft : MyPageLeft
     {
         try
         {
+            var count = 0;
             foreach (var (sub, item) in _items)
+            {
                 item.IsVisible = !IsSubPageHidden(sub);
+                if (item.IsVisible) count++;
+            }
+
             foreach (var (title, groupKey) in _groups)
                 title.IsVisible = _items.Any(pair =>
-                    string.Equals(Page.FindSubPage(pair.Sub)?.GroupKey, groupKey, StringComparison.Ordinal)
+                    string.Equals(
+                        Page.FindSubPage(pair.Sub)?.GroupKey,
+                        groupKey,
+                        StringComparison.Ordinal)
                     && pair.Item.IsVisible);
-            PanItem.IsVisible = HiddenFeatureState.ForceShow
-                || Page.VisibleSubPageCount() >= 2;
+            PanItem.IsVisible = HiddenFeatureState.ForceShow || count >= 2;
         }
         catch (Exception)
         {
@@ -135,8 +139,6 @@ public partial class PageSetupLeft : MyPageLeft
             Dispatcher.UIThread.Post(OnHiddenStateChanged);
             return;
         }
-
-        ApplyHiddenState();
 
         var normalized = Page.NormalizeSubPage(_viewModel.PageId, HiddenFeatureState.ForceShow);
         if (normalized != _viewModel.PageId && PageRouter.Current.Page == PageIds.Setup)

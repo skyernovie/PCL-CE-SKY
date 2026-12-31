@@ -1,6 +1,5 @@
 using Avalonia;
-using PCL.Core.App.Localization;
-using PCL.Core.UI.Hints;
+using Avalonia.Threading;
 using PCL.Navigation;
 using PCL.UI.Controls;
 using PCL.UI.Controls.Navigation;
@@ -22,7 +21,14 @@ public partial class PageDownloadLeft : MyPageLeft, IPageView, IRefreshable
     {
         InitializeComponent();
         AnimatedControl = PanItem;
-        BuildItems();
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                if (_items.Count != 0) return;
+                BuildItems();
+                Select(_current);
+            },
+            DispatcherPriority.Background);
         AttachedToVisualTree += (_, _) =>
         {
             HiddenFeatureState.Changed -= OnHiddenStateChanged;
@@ -112,7 +118,14 @@ public partial class PageDownloadLeft : MyPageLeft, IPageView, IRefreshable
 
     private void OnHiddenStateChanged()
     {
-        BuildItems();
+        var visible = Page.VisibleSubPages(HiddenFeatureState.ForceShow);
+        if (visible.Count != _items.Count
+            || !visible
+                .Select(sub => sub.Id)
+                .ToHashSet()
+                .SetEquals(_items.Select(pair => pair.Sub)))
+            BuildItems();
+
         var normalized = Page.NormalizeSubPage(_current);
         if (normalized != _current && PageRouter.Current.Page == PageIds.Download)
             PageRouter.Navigate(PageIds.Download, normalized);

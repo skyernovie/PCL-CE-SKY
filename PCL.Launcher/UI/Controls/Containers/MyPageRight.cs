@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using PCL.Navigation;
@@ -75,6 +76,8 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
     /// </summary>
     public bool ShowAlwaysWhileLoading { get; set; } = true;
 
+    protected bool ShowAlwaysDuringLoaderWait { get; init; }
+
     /// <summary>本次导航需要在入场前完成的内容初始化任务，不用于普通刷新。</summary>
     protected Task? PageEnterTask { get; set; }
 
@@ -119,6 +122,8 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
         Func<object>? inputInvoke = null,
         bool autoRun = true)
     {
+        if (_pageLoader is not null) ReleaseLoader();
+
         // 初始化参数
         _panLoader = panLoader;
         _panContent = panContent;
@@ -132,9 +137,13 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
         {
             _loaderPreviewFinish = _ =>
             {
-                while (PageState is PageStates.PageExit or PageStates.ContentExit)
+                while (ReferenceEquals(_pageLoader, realLoader)
+                       && PageState is PageStates.PageExit or PageStates.ContentExit)
                     Thread.Sleep(10); // 不在退出动画时执行 UI 线程操作，避免退出动画被重置
-                LauncherCommon.RunInUiWait(() => finishedInvoke(realLoader));
+                LauncherCommon.RunInUiWait(() =>
+                {
+                    if (ReferenceEquals(_pageLoader, realLoader)) finishedInvoke(realLoader);
+                });
                 Thread.Sleep(20); // 由于大量初始化控件会导致掉帧，延迟触发 State 改变事件
             };
             realLoader.PreviewFinish += _loaderPreviewFinish;
@@ -160,10 +169,12 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
             LauncherCommon.RunInUiWait(() => finishedInvoke(realLoader)); // 加载器已提前完成，直接触发事件
         // 设置加载环
         _pageLoaderUi.State = realLoader;
-        _pageLoaderUi.Click += (_, _) =>
-        {
-            if (realLoader.State == LoadState.Failed) PageLoaderRestart();
-        }; // 点击重试事件
+        _pageLoaderUi.Click += RetryFailedLoader;
+    }
+
+    private void RetryFailedLoader(object sender, PointerReleasedEventArgs e)
+    {
+        if (_pageLoader?.State == LoadState.Failed) PageLoaderRestart();
     }
 
     /// <summary>解除对加载器事件的订阅，加载器通常是静态单例。</summary>
@@ -173,6 +184,12 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
         {
             loader.PreviewFinish -= _loaderPreviewFinish;
             loader.OnStateChangedUi -= _loaderStateChanged;
+            if (_pageLoaderUi is { } indicator)
+            {
+                indicator.Click -= RetryFailedLoader;
+                if (ReferenceEquals(indicator.State, loader))
+                    indicator.State = new MyLoadingStateSimulator { LoadingState = LoadingState.Stop };
+            }
         }
 
         _loaderPreviewFinish = null;
@@ -254,6 +271,10 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
                 else if (_pageLoader.State == LoadState.Loading)
                 {
                     PageState = PageStates.LoaderWait;
+                    if (ShowAlwaysDuringLoaderWait
+                        && ShowAlwaysWhileLoading
+                        && _panAlways is not null)
+                        RunEnterAnimation(AlwaysAnimationKey, null, [_panAlways]);
                     ScheduleLoaderWaitFinished();
                 }
                 else // PageLoader.State = LoadState.Failed
@@ -337,6 +358,8 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
         PageEnterTask = null;
         if (LauncherCommon.ModeDebug)
             LauncherCommon.Log("[UI] 已触发 PageOnExit");
+        if (ShowAlwaysDuringLoaderWait)
+            AnimationService.CancelAnimationByName(AlwaysAnimationKey);
         PageExit?.Invoke();
         switch (PageState)
         {
@@ -399,6 +422,8 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
         PageState = PageStates.Empty;
         // 由于动画会被强制中止，所以需要手动进行隐藏
         AnimationService.CancelAnimationByName(PageChangeAnimationKey);
+        if (ShowAlwaysDuringLoaderWait)
+            AnimationService.CancelAnimationByName(AlwaysAnimationKey);
         if (_pageLoader is null && Child is not null)
         {
             Child.IsVisible = false;
@@ -682,6 +707,7 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
         LoadState newState,
         LoadState oldState)
     {
+        if (!ReferenceEquals(sender, _pageLoader)) return;
         switch (newState)
         {
             case LoadState.Failed:
@@ -804,90 +830,74 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
 
     private string PageChangeAnimationKey => "PageRight PageChange " + pageUuid;
 
+    private string AlwaysAnimationKey => "PageRight Always " + pageUuid;
+
     public void TriggerEnterAnimation(params Control?[] elements)
+    {
+        RunEnterAnimation(PageChangeAnimationKey, PageOnEnterAnimationFinished, elements);
+    }
+
+    private void RunEnterAnimation(string key, Action? completed, Control?[] elements)
     {
         var realElements = elements.Where(e => e is not null).Cast<Control>().ToList();
         foreach (var element in realElements)
             element.IsVisible = true;
 
-        if (!ContainerAnimation.CanAnimatePage(this))
-        {
-            AnimationService.CancelAnimationByName(PageChangeAnimationKey);
-            foreach (var element in realElements)
-            {
-                foreach (var control in GetAllAnimControls(element, true))
-                {
-                    if (control is not MyExtraTextButton)
-                        control.Opacity = 1d;
-                    if (control is not MyListItem)
-                        control.IsHitTestVisible = true;
-                    if (control.RenderTransform is TranslateTransform)
-                        control.RenderTransform = null;
-                }
-
-                foreach (var control in GetAllAnimControls(element))
-                    if (control is MyExtraTextButton extraTextButton)
-                    {
-                        extraTextButton.Show = true;
-                    }
-                    else
-                    {
-                        control.Opacity = 1d;
-                        control.RenderTransform = null;
-                    }
-            }
-
-            ResetScrollTransform(GetFirstScrollViewer(realElements));
-            PageOnEnterAnimationFinished();
-            return;
-        }
-
-        ResetScrollTransform(GetFirstScrollViewer(realElements));
+        var animate = ContainerAnimation.CanAnimatePage(this);
+        if (!animate) AnimationService.CancelAnimationByName(key);
+        var scroll = GetFirstScrollViewer(realElements);
+        ResetScrollTransform(scroll);
         var aniList = new List<IAnimation>();
         var delay = 0;
+        var visible = new List<Control>();
         foreach (var element in realElements)
         {
-            foreach (var control in GetAllAnimControls(element, true))
+            visible.Clear();
+            CollectAnimationControls(element, visible, true, true);
+            foreach (var control in visible)
             {
-                if (control is not MyExtraTextButton)
-                    control.Opacity = 1d;
-                if (control is not MyListItem)
-                    control.IsHitTestVisible = true;
-                if (control.RenderTransform is TranslateTransform)
-                    control.RenderTransform = null;
-            }
-
-            foreach (var control in GetAllAnimControls(element))
                 if (control is MyExtraTextButton extraTextButton)
                 {
                     extraTextButton.Show = true;
+                    continue;
                 }
-                else
+
+                if (!animate || ContainerAnimation.IsOutsideViewport(control, scroll))
                 {
-                    control.Opacity = 0d;
-                    control.RenderTransform = new TranslateTransform(0d, -16d);
-                    aniList.Add(
-                        new OpacityAnimation(
-                            control,
-                            1d,
-                            100,
-                            delay,
-                            new FluentEaseOut(EasePower.Weak)));
-                    aniList.Add(
-                        new TranslateYAnimation(control, 5d, 250, delay, new FluentEaseOut()));
-                    aniList.Add(
-                        new TranslateYAnimation(
-                            control,
-                            11d,
-                            350,
-                            delay,
-                            new BackEaseWithPowerOut()));
-                    delay = Math.Min(delay + 25, MaxStaggerDelay);
+                    control.RenderTransform = null;
+                    continue;
                 }
+
+                control.Opacity = 0d;
+                control.RenderTransform = new TranslateTransform(0d, -16d);
+                aniList.Add(
+                    new OpacityAnimation(
+                        control,
+                        1d,
+                        100,
+                        delay,
+                        new FluentEaseOut(EasePower.Weak)));
+                aniList.Add(
+                    new TranslateYAnimation(
+                        control,
+                        16d,
+                        350,
+                        delay,
+                        ContainerAnimation.RightEntrance));
+                delay = Math.Min(delay + 25, MaxStaggerDelay);
+            }
         }
 
-        aniList.Add(new ActionAnimation(PageOnEnterAnimationFinished, true));
-        AnimationService.Run(aniList, PageChangeAnimationKey, true);
+        if (!animate)
+        {
+            completed?.Invoke();
+            return;
+        }
+
+        if (completed is not null)
+            aniList.Add(new ActionAnimation(completed, true));
+        if (aniList.Count > 0)
+            AnimationService.Run(aniList, key, true);
     }
 
     public void TriggerExitAnimation(params Control?[] elements)
@@ -897,7 +907,7 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
         if (!ContainerAnimation.CanAnimatePage(this))
         {
             AnimationService.CancelAnimationByName(PageChangeAnimationKey);
-            foreach (var control in realElements.SelectMany(element => GetAllAnimControls(element)))
+            foreach (var control in realElements.SelectMany(GetAllAnimControls))
                 if (control is MyExtraTextButton extraTextButton)
                 {
                     extraTextButton.Show = false;
@@ -917,9 +927,10 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
             return;
         }
 
+        var scroll = GetFirstScrollViewer(realElements);
         var aniList = new List<IAnimation>();
         var delay = 0;
-        foreach (var control in realElements.SelectMany(element => GetAllAnimControls(element)))
+        foreach (var control in realElements.SelectMany(GetAllAnimControls))
             if (control is MyExtraTextButton extraTextButton)
             {
                 extraTextButton.Show = false;
@@ -928,6 +939,8 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
             {
                 if (control is not MyListItem)
                     control.IsHitTestVisible = false;
+                if (ContainerAnimation.IsOutsideViewport(control, scroll))
+                    continue;
                 aniList.Add(new OpacityAnimation(control, -control.Opacity, 70, delay));
                 aniList.Add(new TranslateYAnimation(control, -6d, 70, delay));
                 delay += 15;
@@ -999,23 +1012,23 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
     public List<Control> disabledPageAnimControls = [];
 
     /// <summary>遍历获取所有需要生成动画的控件。</summary>
-    internal IEnumerable<Control> GetAllAnimControls(
-        Control element,
-        bool ignoreInvisibility = false)
+    internal IEnumerable<Control> GetAllAnimControls(Control element)
     {
         var allControls = new List<Control>();
-        _GetAllAnimControls(element, allControls, ignoreInvisibility);
-        return allControls.Except(disabledPageAnimControls);
+        CollectAnimationControls(element, allControls, true, false);
+        return allControls;
     }
 
-    private static void _GetAllAnimControls(
+    private void CollectAnimationControls(
         Control element,
         List<Control> allControls,
-        bool ignoreInvisibility)
+        bool visible,
+        bool reset)
     {
         while (true)
         {
-            if (!ignoreInvisibility && !element.IsVisible) return;
+            visible &= element.IsVisible;
+            if (!visible && !reset) return;
 
             switch (element)
             {
@@ -1026,7 +1039,16 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
                 case TextBlock:
                 case MyTextButton:
                 {
-                    allControls.Add(element);
+                    if (disabledPageAnimControls.Contains(element)) return;
+                    if (reset)
+                    {
+                        if (element is not MyExtraTextButton) element.Opacity = 1d;
+                        if (element is not MyListItem) element.IsHitTestVisible = true;
+                        if (element.RenderTransform is TranslateTransform)
+                            element.RenderTransform = null;
+                    }
+
+                    if (visible) allControls.Add(element);
                     break;
                 }
 
@@ -1054,8 +1076,8 @@ public class MyPageRight : Decorator, IPageView, IPageRightContainer, IDisposabl
 
                 case Panel panel:
                 {
-                    foreach (var child in panel.Children.OfType<Control>())
-                        _GetAllAnimControls(child, allControls, ignoreInvisibility);
+                    foreach (var child in panel.Children)
+                        CollectAnimationControls(child, allControls, visible, reset);
                     break;
                 }
             }

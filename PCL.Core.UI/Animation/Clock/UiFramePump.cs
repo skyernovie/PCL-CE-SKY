@@ -8,9 +8,7 @@ using PCL.Core.UI.Animation.Core;
 
 namespace PCL.Core.UI.Animation.Clock;
 
-/// <summary>
-///     UI 动画共用的帧源：窗口可见时使用渲染帧，否则回退到 Render 优先级定时器。
-/// </summary>
+/// <summary>UI 动画共用的帧源：窗口可见时使用渲染帧，否则回退到 Render 优先级定时器。</summary>
 internal static partial class UiFramePump
 {
     private const string Module = "Animation";
@@ -24,6 +22,7 @@ internal static partial class UiFramePump
         Environment.GetEnvironmentVariable("PCL_ANIMATION_TIMER") == "1";
 
     private static readonly List<AvaloniaRenderingClock> Subscribers = [];
+    private static volatile AvaloniaRenderingClock[] _snapshot = [];
     private static readonly Lock SyncRoot = new();
 
     private static TopLevel? _topLevel;
@@ -31,6 +30,7 @@ internal static partial class UiFramePump
     private static DispatcherTimer? _retryTimer;
     private static bool _rafScheduled;
     private static int _rafToken;
+    private static Action<TimeSpan>? _rafCallback;
     private static long _rafRequestStamp;
     private static long _lastRafStamp;
     private static int _rapidRafCount;
@@ -48,6 +48,7 @@ internal static partial class UiFramePump
         {
             if (Subscribers.Contains(clock)) return;
             Subscribers.Add(clock);
+            _snapshot = [.. Subscribers];
         }
 
         if (Dispatcher.UIThread.CheckAccess())
@@ -61,7 +62,8 @@ internal static partial class UiFramePump
         bool empty;
         lock (SyncRoot)
         {
-            Subscribers.Remove(clock);
+            if (Subscribers.Remove(clock))
+                _snapshot = [.. Subscribers];
             empty = Subscribers.Count == 0;
         }
 
@@ -75,6 +77,11 @@ internal static partial class UiFramePump
 
     private static void Start()
     {
+        lock (SyncRoot)
+        {
+            if (Subscribers.Count == 0) return;
+        }
+
         if (IsRunning)
         {
             _ResolveAndDrive();
@@ -89,12 +96,12 @@ internal static partial class UiFramePump
     private static void Stop()
     {
         if (!IsRunning) return;
+        lock (SyncRoot)
+        {
+            if (Subscribers.Count != 0) return;
+        }
 
         IsRunning = false;
-        _rafToken++;
-        _rafScheduled = false;
-        _lastRafStamp = 0;
-        _rapidRafCount = 0;
         _StopFrameTimer();
         _StopRetryTimer();
         _DetachTopLevel();
@@ -108,8 +115,9 @@ internal static partial class UiFramePump
 
         if (UseTimer)
         {
+            _DetachTopLevel();
+            _StopRetryTimer();
             _StartFrameTimer();
-            _StartRetryTimer();
             _LogMode(
                 "timer",
                 ForceTimer
@@ -129,8 +137,6 @@ internal static partial class UiFramePump
         else
         {
             _DetachTopLevel();
-            _rafToken++;
-            _rafScheduled = false;
             _StartFrameTimer();
             _LogMode("timer", "TopLevel 不可用，等待窗口创建");
         }
@@ -155,6 +161,8 @@ internal static partial class UiFramePump
 
         _DetachTopLevel();
         _topLevel = topLevel;
+        var token = _rafToken;
+        _rafCallback = time => _OnRaf(token, time);
         topLevel.Opened += _OnTopLevelOpened;
         topLevel.Closed += _OnTopLevelClosed;
     }
@@ -166,6 +174,11 @@ internal static partial class UiFramePump
         _topLevel.Opened -= _OnTopLevelOpened;
         _topLevel.Closed -= _OnTopLevelClosed;
         _topLevel = null;
+        _rafToken++;
+        _rafCallback = null;
+        _rafScheduled = false;
+        _lastRafStamp = 0;
+        _rapidRafCount = 0;
     }
 
     private static void _OnTopLevelOpened(object? sender, EventArgs e)
@@ -178,24 +191,23 @@ internal static partial class UiFramePump
     {
         if (!IsRunning) return;
         _DetachTopLevel();
-        _rafToken++;
-        _rafScheduled = false;
         _ResolveAndDrive();
     }
 
     private static void _RequestRaf()
     {
-        if (UseTimer || !IsRunning || _rafScheduled || _topLevel is null) return;
+        if (UseTimer
+            || !IsRunning
+            || _rafScheduled
+            || _topLevel is null
+            || _rafCallback is null) return;
 
-        var token = ++_rafToken;
         _rafScheduled = true;
         _rafRequestStamp = Stopwatch.GetTimestamp();
 
         try
         {
-            _topLevel.RequestAnimationFrame(time => _OnRaf(token, time));
-            _StopFrameTimer();
-            _LogMode("raf", _Describe(_topLevel));
+            _topLevel.RequestAnimationFrame(_rafCallback);
         }
         catch (Exception ex)
         {
@@ -229,23 +241,22 @@ internal static partial class UiFramePump
 
         DiagRafCall();
         _StopFrameTimer();
+        if (_loggedMode != "raf") _LogMode("raf", _Describe(_topLevel));
         _Tick(renderingTime);
         _RequestRaf();
     }
 
     /// <summary>
-    ///     RAF 回调过密时切换到定时器。原生 Wayland 的合成器在持续动画期间
-    ///     可能以远高于刷新率的频率推进 composition，继续请求 RAF 会让 UI 线程自旋。
+    /// RAF 回调过密时切换到定时器。原生 Wayland 的合成器在持续动画期间 可能以远高于刷新率的频率推进 composition，继续请求 RAF 会让 UI
+    /// 线程自旋。
     /// </summary>
     private static void SwitchToTimer()
     {
         if (_timerPreferred) return;
 
         _timerPreferred = true;
-        _rafToken++;
-        _rafScheduled = false;
-        _lastRafStamp = 0;
-        _rapidRafCount = 0;
+        _DetachTopLevel();
+        _StopRetryTimer();
         _StartFrameTimer();
         _LogMode("timer", "RAF 回调过密，已切换为定时器");
     }
@@ -303,49 +314,31 @@ internal static partial class UiFramePump
     {
         if (!IsRunning) return;
 
-        if (UseTimer)
+        if (UseTimer || !ReferenceEquals(_ResolveTopLevel(), _topLevel))
         {
-            _StartFrameTimer();
-            return;
-        }
-
-        var resolved = _ResolveTopLevel();
-        if (!ReferenceEquals(resolved, _topLevel))
-        {
-            if (resolved is not null)
-                _AttachTopLevel(resolved);
-            else
-                _DetachTopLevel();
-
-            _rafToken++;
-            _rafScheduled = false;
             _ResolveAndDrive();
+            return;
         }
 
         if (_topLevel is null) return;
 
-        if (_rafScheduled
-            && Stopwatch.GetTimestamp() - _rafRequestStamp
-            > RafStallMilliseconds * (Stopwatch.Frequency / 1000d))
+        if (!_rafScheduled)
         {
-            _rafToken++;
-            _rafScheduled = false;
+            _RequestRaf();
+        }
+        else if (_frameTimer is null
+                 && Stopwatch.GetTimestamp() - _rafRequestStamp
+                 > RafStallMilliseconds * (Stopwatch.Frequency / 1000d))
+        {
             _StartFrameTimer();
             _LogMode("timer", $"渲染帧 {RafStallMilliseconds} ms 未回调，{_Describe(_topLevel)}");
         }
-
-        if (!_rafScheduled)
-            _RequestRaf();
     }
 
     private static void _Tick(TimeSpan? renderingTime)
     {
-        AvaloniaRenderingClock[] subscribers;
-        lock (SyncRoot)
-        {
-            if (Subscribers.Count == 0) return;
-            subscribers = [.. Subscribers];
-        }
+        var subscribers = _snapshot;
+        if (subscribers.Length == 0) return;
 
         var diagTick = DiagTickStart();
         foreach (var clock in subscribers)

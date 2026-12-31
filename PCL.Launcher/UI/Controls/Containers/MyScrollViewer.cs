@@ -1,12 +1,15 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using PCL.Core.Platform;
+using PCL.Core.UI.Animation.Clock;
 using PCL.Platform;
 using PCL.Views.Shell;
 
@@ -28,16 +31,24 @@ public class MyScrollViewer : ScrollViewer
     public static readonly StyledProperty<Thickness> ScrollBarMarginProperty =
         AvaloniaProperty.Register<MyScrollViewer, Thickness>(nameof(ScrollBarMargin));
 
-    private double _realOffset;
     private WindowBase? _window;
     private bool _isRestoringFocus;
+    private ScrollContentPresenter? _scrollPresenter;
     private MyScrollBar? _verticalScrollBar;
     private MyScrollBar? _horizontalScrollBar;
     private readonly ElasticOverscroll _Overscroll;
     private readonly DispatcherTimer _GestureSafetyTimer;
     private bool _momentumBounced;
     private ulong _lastPreciseTimestamp;
-    private int _wheelAnimationGeneration;
+    private static readonly FluentEaseOut WheelEasing = new((EasePower)6);
+    private readonly List<WheelMotion> _motions = [];
+    private AvaloniaRenderingClock? _wheelClock;
+
+    private readonly record struct WheelMotion(
+        double Delta,
+        double Duration,
+        long Start,
+        double Applied = 0);
 
     public MyScrollViewer()
     {
@@ -58,6 +69,11 @@ public class MyScrollViewer : ScrollViewer
         {
             if (change.Property == IsVisibleProperty)
                 NotifyBackButtonRefresh();
+            else if (change.Property == HorizontalSnapPointsTypeProperty
+                     || change.Property == VerticalSnapPointsTypeProperty
+                     || change.Property == HorizontalSnapPointsAlignmentProperty
+                     || change.Property == VerticalSnapPointsAlignmentProperty)
+                _scrollPresenter?.SetCurrentValue(change.Property, change.NewValue);
         };
     }
 
@@ -68,9 +84,22 @@ public class MyScrollViewer : ScrollViewer
         base.OnApplyTemplate(e);
         _verticalScrollBar = e.NameScope.Find<MyScrollBar>("PART_VerticalScrollBar");
         _horizontalScrollBar = e.NameScope.Find<MyScrollBar>("PART_HorizontalScrollBar");
-        _Overscroll.Attach(
-            e.NameScope.Find<ScrollContentPresenter>("PART_ScrollContentPresenter"),
-            _verticalScrollBar);
+        _scrollPresenter = e.NameScope.Find<ScrollContentPresenter>("PART_ScrollContentPresenter");
+        if (_scrollPresenter is not null)
+        {
+            CopySnapSetting(HorizontalSnapPointsTypeProperty);
+            CopySnapSetting(VerticalSnapPointsTypeProperty);
+            CopySnapSetting(HorizontalSnapPointsAlignmentProperty);
+            CopySnapSetting(VerticalSnapPointsAlignmentProperty);
+        }
+
+        _Overscroll.Attach(_scrollPresenter, _verticalScrollBar);
+        return;
+
+        void CopySnapSetting(AvaloniaProperty property)
+        {
+            if (IsSet(property)) _scrollPresenter.SetCurrentValue(property, GetValue(property));
+        }
     }
 
     public Thickness ScrollBarMargin
@@ -100,28 +129,81 @@ public class MyScrollViewer : ScrollViewer
     public void PerformVerticalOffsetDelta(double delta)
     {
         var target = delta * DeltaMult;
+        var current = Offset.Y;
 
         if (!ContainerAnimation.CanAnimate(this))
         {
-            _realOffset = Math.Clamp(_realOffset + target, 0d, MaximumOffset);
-            Offset = new Vector(Offset.X, _realOffset);
+            _SetVerticalOffset(Math.Clamp(current + target, 0d, MaximumOffset));
             return;
         }
 
-        // 不具名：连续滚轮事件各自独立叠加；越界由 Clamp 挡在 [0, 可滚动高度]
-        var generation = _wheelAnimationGeneration;
-        AnimationService.Run(
-            new DoubleAnimation(
-                animDelta =>
+        if (target == 0d
+            || (_motions.Count == 0
+                && Math.Clamp(current + target, 0d, MaximumOffset) == current))
+            return;
+        var duration = AnimationService.ScaleDuration(TimeSpan.FromMilliseconds(WheelAnimationTime));
+        _motions.Add(new WheelMotion(target, duration.TotalSeconds, Stopwatch.GetTimestamp()));
+        if (_wheelClock is null)
+        {
+            _wheelClock = new AvaloniaRenderingClock(int.MaxValue);
+            _wheelClock.Tick += AdvanceWheel;
+        }
+
+        _wheelClock.Start();
+    }
+
+    private void AdvanceWheel(object? sender, long frame)
+    {
+        var now = Stopwatch.GetTimestamp();
+        var maximum = MaximumOffset;
+        var current = Offset.Y;
+        var offset = current;
+        var remaining = 0d;
+        var reversing = false;
+        for (var i = _motions.Count - 1; i >= 0; i--)
+        {
+            var motion = _motions[i];
+            var elapsed = Stopwatch.GetElapsedTime(motion.Start, now).TotalSeconds;
+            var done = elapsed >= motion.Duration;
+            var applied = done ? motion.Delta : motion.Delta * WheelEasing.Ease(elapsed / motion.Duration);
+            offset = Math.Clamp(offset + (applied - motion.Applied), 0d, maximum);
+            if (done)
+                _motions.RemoveAt(i);
+            else
+            {
+                var rest = motion.Delta - applied;
+                reversing |= remaining * rest < 0d;
+                remaining += rest;
+                _motions[i] = motion with
                 {
-                    if (generation != _wheelAnimationGeneration) return;
-                    _realOffset = Math.Clamp(_realOffset + animDelta, 0d, MaximumOffset);
-                    Offset = new Vector(Offset.X, _realOffset);
-                },
-                target,
-                WheelAnimationTime,
-                0,
-                new FluentEaseOut((EasePower)6)));
+                    Applied = applied
+                };
+            }
+        }
+
+        if (_motions.Count > 0
+            && !reversing
+            && UseLayoutRounding
+            && Content is not ILogicalScrollable { IsLogicalScrollEnabled: true })
+        {
+            var target = Math.Clamp(offset + remaining, 0d, maximum);
+            var scale = LayoutHelper.GetLayoutScale(this);
+            if (LayoutHelper.RoundLayoutValue(offset, scale)
+                == LayoutHelper.RoundLayoutValue(target, scale))
+            {
+                offset = target;
+                _motions.Clear();
+            }
+        }
+
+        if (_motions.Count == 0) _wheelClock?.Stop();
+        if (offset != current) _SetVerticalOffset(offset);
+    }
+
+    private void CancelWheel()
+    {
+        _motions.Clear();
+        _wheelClock?.Stop();
     }
 
     private void OnPreviewPointerWheel(object? sender, PointerWheelEventArgs e)
@@ -134,21 +216,16 @@ public class MyScrollViewer : ScrollViewer
             && !ReferenceEquals(TopLevel.GetTopLevel(source), TopLevel.GetTopLevel(this)))
             return;
 
-        var comboBoxItem = e.Source as ComboBoxItem
-            ?? (e.Source as Visual)?.FindAncestorOfType<ComboBoxItem>();
-
-        if (e.Source is ComboBox { IsDropDownOpen: true }
-            or CheckBox
-            || e.Source is Visual wheelSource
-            && wheelSource.GetVisualAncestors().Any(ancestor =>
-                ancestor is ComboBox { IsDropDownOpen: true }
-                or CheckBox)
-            || comboBoxItem is not null
-            && !ReferenceEquals(comboBoxItem.FindAncestorOfType<MyScrollViewer>(), this))
-            return;
+        for (var current = e.Source as Visual;
+             current is not null;
+             current = current.GetVisualParent())
+            if (current is ComboBox { IsDropDownOpen: true } or CheckBox
+                || (current is ComboBoxItem item
+                    && !ReferenceEquals(item.FindAncestorOfType<MyScrollViewer>(), this)))
+                return;
 
         // 内层滚动容器还有滚动空间时交给它
-        if (IsInnerScrollSource(e.Source, e.Delta.Y))
+        if (IsInnerScrollSource(e))
             return;
 
         // 支持精确增量输入（触控板）时保留系统惯性
@@ -161,8 +238,9 @@ public class MyScrollViewer : ScrollViewer
             return;
         }
 
-        if (_realOffset + -e.Delta.Y * WheelScrollStep * DeltaMult is var target
-            && Math.Clamp(target, 0d, MaximumOffset) != _realOffset)
+        var offset = Offset.Y;
+        var target = offset - e.Delta.Y * WheelScrollStep * DeltaMult;
+        if (Math.Clamp(target, 0d, MaximumOffset) != offset)
             _verticalScrollBar?.NotifyScrolled();
         e.Handled = true;
         PerformVerticalOffsetDelta(-e.Delta.Y * WheelScrollStep);
@@ -174,7 +252,10 @@ public class MyScrollViewer : ScrollViewer
     {
         var interval = Math.Clamp(timestamp - _lastPreciseTimestamp, 4d, 50d);
         _lastPreciseTimestamp = timestamp;
-        _activePreciseViewer = new WeakReference<MyScrollViewer>(this);
+        if (_activePreciseViewer is null)
+            _activePreciseViewer = new WeakReference<MyScrollViewer>(this);
+        else
+            _activePreciseViewer.SetTarget(this);
         _Overscroll.SetViewport(Viewport.Height);
         _GestureSafetyTimer.Stop();
         _GestureSafetyTimer.Start();
@@ -183,9 +264,9 @@ public class MyScrollViewer : ScrollViewer
             || !_EnsureScrollPhaseMonitor()
             || (native.Phase == ScrollGesturePhase.None && !native.IsMomentum))
         {
-            _wheelAnimationGeneration++;
+            CancelWheel();
             _Overscroll.Reset();
-            _SetVerticalOffset(Math.Clamp(_realOffset + delta, 0d, MaximumOffset));
+            _SetVerticalOffset(Math.Clamp(Offset.Y + delta, 0d, MaximumOffset));
             return;
         }
 
@@ -202,14 +283,14 @@ public class MyScrollViewer : ScrollViewer
             _Overscroll.Grab();
         }
 
-        _wheelAnimationGeneration++;
+        CancelWheel();
         if (_Overscroll.IsStretched)
         {
             delta = _Overscroll.ContinueStretch(delta);
             if (delta == 0d) return;
         }
 
-        var target = _realOffset + delta;
+        var target = Offset.Y + delta;
         var clamped = Math.Clamp(target, 0d, MaximumOffset);
         _SetVerticalOffset(clamped);
         if (target == clamped) return;
@@ -263,33 +344,43 @@ public class MyScrollViewer : ScrollViewer
     private void _RebaseOverscroll()
     {
         var shown = _Overscroll.Shown;
-        if (shown < 0d || _realOffset <= 0d || _realOffset >= MaximumOffset) return;
+        var offset = Offset.Y;
+        if (shown < 0d || offset <= 0d || offset >= MaximumOffset) return;
         if (shown == 0d && !_Overscroll.IsSpringRunning && !_momentumBounced) return;
 
         _momentumBounced = false;
         _Overscroll.Reset();
-        if (shown > 0d) _SetVerticalOffset(Math.Min(_realOffset + shown, MaximumOffset));
+        if (shown > 0d) _SetVerticalOffset(Math.Min(offset + shown, MaximumOffset));
     }
 
     private void _SetVerticalOffset(double offset)
     {
-        _realOffset = offset;
         Offset = new Vector(Offset.X, offset);
     }
 
-    private bool IsInnerScrollSource(object? source, double deltaY)
+    private bool IsInnerScrollSource(PointerWheelEventArgs e)
     {
-        if (source is not Visual visual)
+        if (e.Source is not Visual visual)
             return false;
 
-        foreach (var ancestor in visual.GetVisualAncestors())
+        for (var ancestor = visual.GetVisualParent();
+             ancestor is not null;
+             ancestor = ancestor.GetVisualParent())
         {
             if (ReferenceEquals(ancestor, this))
                 return false;
-            if (ancestor is ScrollViewer inner)
-                return CanScrollVertically(inner, deltaY);
-            if (ancestor is TextBox box)
-                return CanScrollVertically(box.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(), deltaY);
+            switch (ancestor)
+            {
+                case ScrollViewer inner:
+                    return CanScrollVertically(inner, e.Delta.Y)
+                        || (e.KeyModifiers == KeyModifiers.Shift
+                            && inner.Extent.Width > inner.Viewport.Width
+                            && inner.FindAncestorOfType<MyMarkdown>() is not null);
+                case TextBox box:
+                    return CanScrollVertically(
+                        box.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(),
+                        e.Delta.Y);
+            }
         }
 
         return false;
@@ -300,7 +391,7 @@ public class MyScrollViewer : ScrollViewer
         if (viewer is null)
             return false;
 
-        var offset = viewer is MyScrollViewer smooth ? smooth._realOffset : viewer.Offset.Y;
+        var offset = viewer.Offset.Y;
         return deltaY < 0d
             ? viewer.Extent.Height - viewer.Viewport.Height - offset > 0.5d
             : offset > 0.5d;
@@ -321,6 +412,7 @@ public class MyScrollViewer : ScrollViewer
         if (_window is not null)
             _window.Activated -= OnWindowActivated;
         _window = null;
+        CancelWheel();
         _GestureSafetyTimer.Stop();
         _Overscroll.Reset();
         base.OnDetachedFromVisualTree(e);
@@ -334,14 +426,13 @@ public class MyScrollViewer : ScrollViewer
 
     private void OnScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
-        _realOffset = Offset.Y;
+        if (!ReferenceEquals(e.Source, this)) return;
         if (e.ExtentDelta.Y != 0d || e.ViewportDelta.Y != 0d)
             _RebaseOverscroll();
         if (e.OffsetDelta.Y != 0d || e.OffsetDelta.X != 0d)
         {
             if (e.OffsetDelta.Y != 0d) _verticalScrollBar?.NotifyScrolled();
             if (e.OffsetDelta.X != 0d) _horizontalScrollBar?.NotifyScrolled();
-            NotifyBackButtonRefresh();
         }
     }
 

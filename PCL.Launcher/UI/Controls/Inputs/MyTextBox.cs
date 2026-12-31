@@ -8,6 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using FluentValidation;
+using FluentValidation.Results;
 using PCL.Core.Utils.Validate;
 using PCL.UI.Controls.Behaviors;
 
@@ -33,7 +34,6 @@ public class MyTextBox : TextBox
     private const int AnimationTimeOfDisabled = 200;
     private const int AnimationTimeOfValidate = 150;
     private const int ValidateDebounceMilliseconds = 200;
-    private const double ErrorLayerHeight = 21d;
 
     public static readonly StyledProperty<string> ValidateResultProperty =
         AvaloniaProperty.Register<MyTextBox, string>(
@@ -58,6 +58,7 @@ public class MyTextBox : TextBox
     private TextBlock? _errorText;
     private ScrollViewer? _scrollViewer;
     private TextChangedEventArgs? _pendingTextChanged;
+    private string? _validatedBeforeTextChanged;
     private double _wheelTarget;
     private bool _isErrorVisible;
     private bool _isTextChangedFromUser;
@@ -90,10 +91,11 @@ public class MyTextBox : TextBox
             MinHeight = 28d;
             CornerRadius = new CornerRadius(3d);
             VerticalContentAlignment = VerticalAlignment.Center;
-            ContainerTheme.BindDynamic(this, SelectionBrushProperty, "ColorBrushSelection");
+            ContainerTheme.BindDynamic(this, SelectionBrushProperty, "ColorBrushTextBoxSelection");
         }
 
         TextChanged += OnTextChanged;
+        ContextRequested += OnContextRequested;
 
         KeyDown += (_, e) =>
         {
@@ -116,9 +118,7 @@ public class MyTextBox : TextBox
         Loaded += (_, _) =>
         {
             UpdateHintText();
-            Validate();
-            RefreshColor(false);
-            RefreshTextColor(false);
+            Validate(false);
         };
         ThemeRefreshWatcher.Watch(this, () =>
         {
@@ -131,6 +131,18 @@ public class MyTextBox : TextBox
             _pendingTextChanged = null;
             StopAnimations();
         };
+    }
+
+    private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (e.Handled || ContextMenu is not null || IsSet(ContextFlyoutProperty)) return;
+
+        ContainerTheme.BindDynamic(this, ContextFlyoutProperty, "DefaultTextBoxContextFlyout");
+        if (ContextFlyout is PopupFlyoutBase flyout)
+            flyout.ShowAt(this, e.TryGetPosition(null, out _));
+        else
+            ContextFlyout?.ShowAt(this);
+        e.Handled = ContextFlyout?.IsOpen == true;
     }
 
     private string BorderColorKey => InputAnimation.Key("MyTextBox BorderColor", Uuid);
@@ -214,8 +226,6 @@ public class MyTextBox : TextBox
 
         _scrollViewer = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
 
-        // 错误文本由 ControlTheme 的 PART_Error 承载：与输入区一同参与模板测量，
-        // 高度在 0 与 21 之间切换，布局随模板自动更新。
         _errorText = e.NameScope.Find<TextBlock>("PART_Error");
         _isErrorVisible = false;
         UpdateErrorLayer(false);
@@ -261,12 +271,32 @@ public class MyTextBox : TextBox
     /// </summary>
     public void Validate()
     {
+        Validate(true);
+    }
+
+    internal Func<string, string?>? TextValidator { get; set; }
+
+    internal void ApplyValidation(string text, IValidator<string> rule, ValidationResult result)
+    {
+        if (Text != text || ValidateRules.Count != 1 || !ReferenceEquals(ValidateRules[0], rule))
+        {
+            Validate();
+            return;
+        }
+
+        _validatedBeforeTextChanged = text;
+        _isTextChangedFromUser = IsLoaded;
+        Validate(true, result.IsValid ? string.Empty : result.Errors[0].ErrorMessage);
+    }
+
+    private void Validate(bool animate, string? preparedResult = null)
+    {
         _validateTimer.Stop();
         var pendingTextChanged = _pendingTextChanged;
         _pendingTextChanged = null;
 
         // 先刷新原始结果，再计算显示状态，避免 IsValidated 的防抖判断干扰
-        var stringResult = GetValidateResult();
+        var stringResult = GetValidateResult(preparedResult);
         ValidateResult = stringResult;
         _isValidated = string.IsNullOrEmpty(stringResult);
 
@@ -280,10 +310,10 @@ public class MyTextBox : TextBox
         _shownValidateResult = newState;
 
         if (stateChanged)
-            UpdateErrorLayer(true);
+            UpdateErrorLayer(animate);
 
-        RefreshColor();
-        RefreshTextColor();
+        RefreshColor(animate);
+        RefreshTextColor(animate);
 
         if (stateChanged)
             ValidateChanged?.Invoke(this, EventArgs.Empty);
@@ -313,6 +343,11 @@ public class MyTextBox : TextBox
     private void OnTextChanged(object? sender, TextChangedEventArgs e)
     {
         UpdateHintText();
+        if (_validatedBeforeTextChanged is { } validated)
+        {
+            _validatedBeforeTextChanged = null;
+            if (Text == validated) return;
+        }
 
         // 改变输入记录
         _isTextChangedFromUser = IsLoaded;
@@ -331,6 +366,10 @@ public class MyTextBox : TextBox
 
     private bool NeedsDeferredValidation()
     {
+        if (TextValidator is { } validate
+            && (validate == FileNameValidator.GetFirstError
+                || validate == FolderPathValidator.GetFirstError))
+            return true;
         foreach (var rule in ValidateRules)
             if (rule is FileSystemValidator)
                 return true;
@@ -342,18 +381,19 @@ public class MyTextBox : TextBox
         PlaceholderText = HintText;
     }
 
-    private string GetValidateResult()
+    private string GetValidateResult(string? preparedResult)
     {
-        var stringResult = string.Empty;
-
-        // 执行输入验证
+        var text = Text ?? string.Empty;
+        if (TextValidator?.Invoke(text) is { Length: > 0 } error) return error;
+        if (preparedResult is not null) return preparedResult;
+        if (ValidateRules.Count == 0) return string.Empty;
         foreach (var rule in ValidateRules)
         {
-            var result = rule.Validate(Text ?? string.Empty);
-            stringResult = result.IsValid ? "" : result.Errors[0].ErrorMessage;
+            var result = rule.Validate(text);
+            if (!result.IsValid) return result.Errors[0].ErrorMessage;
         }
 
-        return stringResult;
+        return string.Empty;
     }
 
     private void UpdateErrorLayer(bool animate)
@@ -375,20 +415,25 @@ public class MyTextBox : TextBox
         if (_errorText is not { } errorText)
             return;
 
-        if (_isErrorVisible && Math.Abs(errorText.Height - ErrorLayerHeight) < 0.01d)
-            return;
+        if (_isErrorVisible) return;
 
         _isErrorVisible = true;
+        var startHeight = errorText.IsVisible ? errorText.Bounds.Height : 0d;
         errorText.IsVisible = true;
+        errorText.Height = double.NaN;
 
         if (!animate || !InputAnimation.CanAnimate(this))
         {
             AnimationService.CancelAnimationByName(ErrorLayerKey);
             errorText.Opacity = 1d;
-            errorText.Height = ErrorLayerHeight;
             return;
         }
 
+        errorText.Measure(new Size(Bounds.Width, double.PositiveInfinity));
+        var targetHeight = errorText.DesiredSize.Height
+            - errorText.Margin.Top
+            - errorText.Margin.Bottom;
+        errorText.Height = startHeight;
         AnimationService.Run(
             new List<IAnimation>
             {
@@ -398,9 +443,10 @@ public class MyTextBox : TextBox
                     AnimationTimeOfValidate),
                 new HeightAnimation(
                     errorText,
-                    ErrorLayerHeight - errorText.Height,
+                    targetHeight - startHeight,
                     AnimationTimeOfValidate,
-                    ease: new FluentEaseOut())
+                    ease: new FluentEaseOut()),
+                new ActionAnimation(() => errorText.Height = double.NaN, true)
             },
             ErrorLayerKey);
     }
@@ -440,7 +486,7 @@ public class MyTextBox : TextBox
                 new OpacityAnimation(errorText, -errorText.Opacity, AnimationTimeOfValidate),
                 new HeightAnimation(
                     errorText,
-                    -errorText.Height,
+                    -errorText.Bounds.Height,
                     AnimationTimeOfValidate,
                     ease: new FluentEaseOut()),
                 new ActionAnimation(() => errorText.IsVisible = false, true)
@@ -450,7 +496,8 @@ public class MyTextBox : TextBox
 
     // 颜色
 
-    private void RefreshColor(bool animate = true)
+    /// <param name="overrideTime">覆盖过渡时长（毫秒）；深浅色切换时传入统一的主题过渡时长。</param>
+    private void RefreshColor(bool animate = true, int? overrideTime = null)
     {
         try
         {
@@ -462,7 +509,7 @@ public class MyTextBox : TextBox
             var transparentBackground = false;
             int time;
 
-            if (!IsEnabled)
+            if (!IsEffectivelyEnabled)
             {
                 borderKey = InputTheme.DisabledBorderKey;
                 borderFallback = InputTheme.TextSecondary(this);
@@ -513,6 +560,8 @@ public class MyTextBox : TextBox
                 time = AnimationTimeOfError;
             }
 
+            time = overrideTime ?? time;
+
             InputAnimation.Color(
                 this,
                 BorderBrushProperty,
@@ -547,8 +596,6 @@ public class MyTextBox : TextBox
                     time,
                     BackgroundColorKey,
                     animate);
-
-            ContainerTheme.BindDynamic(this, SelectionBrushProperty, "ColorBrushSelection");
         }
         catch (Exception ex)
         {
@@ -561,16 +608,19 @@ public class MyTextBox : TextBox
         return brush is ISolidColorBrush solid ? solid.Color : Colors.Transparent;
     }
 
-    private void RefreshTextColor(bool animate = true)
+    private void RefreshTextColor(bool animate = true, int? overrideTime = null)
     {
-        var key = IsEnabled ? InputTheme.TextKey : InputTheme.TextSecondaryKey;
-        var fallback = IsEnabled ? InputTheme.Text(this) : InputTheme.TextSecondary(this);
+        var key = IsEffectivelyEnabled ? InputTheme.TextKey : InputTheme.DisabledTextKey;
+        var fallback = InputTheme.Brush(
+            this,
+            key,
+            IsEffectivelyEnabled ? Brushes.Black : Brushes.Gray);
         InputAnimation.Color(
             this,
             ForegroundProperty,
             key,
             fallback,
-            AnimationTimeOfDisabled,
+            overrideTime ?? AnimationTimeOfDisabled,
             TextColorKey,
             animate && !string.IsNullOrEmpty(Text));
     }
@@ -596,7 +646,11 @@ public class MyTextBox : TextBox
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == ValidateResultProperty)
+        if (change.Property == TextProperty)
+        {
+            _validatedBeforeTextChanged = null;
+        }
+        else if (change.Property == ValidateResultProperty)
         {
             SetAndRaise(
                 IsValidatedProperty,
@@ -608,7 +662,7 @@ public class MyTextBox : TextBox
         {
             UpdateHintText();
         }
-        else if (change.Property == IsEnabledProperty)
+        else if (change.Property == IsEffectivelyEnabledProperty)
         {
             RefreshColor();
             RefreshTextColor();
@@ -634,8 +688,8 @@ public class MyTextBox : TextBox
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)
     {
-        RefreshColor(false);
-        RefreshTextColor(false);
+        RefreshColor(true, ThemeTransition.DurationMilliseconds);
+        RefreshTextColor(true, ThemeTransition.DurationMilliseconds);
     }
 
     private enum ValidateState

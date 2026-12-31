@@ -26,13 +26,9 @@ public class MyComboBoxItem : ComboBoxItem
 
     public MyComboBoxItem()
     {
-        Padding = new Thickness(6d, 4d);
-        FontSize = 13d;
-
         PointerEntered += OnPointerEntered;
         PointerExited += (_, _) => RefreshColor();
         PointerMoved += OnMouseMove;
-        Loaded += (_, _) => RefreshColor(false);
         ThemeRefreshWatcher.Watch(this, OnThemeColorChanged);
     }
 
@@ -43,7 +39,7 @@ public class MyComboBoxItem : ComboBoxItem
         base.OnPropertyChanged(change);
 
         if (change.Property == IsSelectedProperty
-            || change.Property == IsEnabledProperty
+            || change.Property == IsEffectivelyEnabledProperty
             || change.Property == IsFocusedProperty)
             RefreshColor();
     }
@@ -52,7 +48,8 @@ public class MyComboBoxItem : ComboBoxItem
     ///     重新计算当前项的背景色与透明度。
     /// </summary>
     /// <param name="animate">是否播放配色过渡；首次挂载或主题切换时传 <c>false</c>。</param>
-    public void RefreshColor(bool animate = true)
+    /// <param name="overrideTime">覆盖过渡时长（毫秒）；深浅色切换时传入统一的主题过渡时长。</param>
+    public void RefreshColor(bool animate = true, int? overrideTime = null)
     {
         // Avalonia 的 ComboBoxItem 没有 WPF 的 IsHighlighted：键盘模式下用焦点近似键盘高亮，
         // 指针模式下用悬停近似指针高亮；两种来源由 MyComboBox.IsKeyboardNavigation 区分。
@@ -78,7 +75,7 @@ public class MyComboBoxItem : ComboBoxItem
             newFontOpacity = 1d;
             time = AnimationTimeIn;
         }
-        else if (IsEnabled)
+        else if (IsEffectivelyEnabled)
         {
             newBackColorName = string.Empty;
             newFontOpacity = 1d;
@@ -95,7 +92,11 @@ public class MyComboBoxItem : ComboBoxItem
         var hasBackColor = !string.IsNullOrEmpty(newBackColorName)
             && InputTheme.TryColor(this, newBackColorName, out backColor);
 
-        var newForeColor = IsEnabled ? InputTheme.Text(this) : InputTheme.TextSecondary(this);
+        var newForeColor = IsEffectivelyEnabled
+            ? InputTheme.Text(this)
+            : InputTheme.TextSecondary(this);
+
+        time = overrideTime ?? time;
 
         if (animate
             && InputAnimation.CanAnimate(this)
@@ -195,7 +196,7 @@ public class MyComboBoxItem : ComboBoxItem
 
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)
     {
-        RefreshColor(false);
+        RefreshColor(true, ThemeTransition.DurationMilliseconds);
     }
 
     private void OnColorThemeChanged(ColorTheme theme)

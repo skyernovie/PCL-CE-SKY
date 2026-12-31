@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
@@ -20,6 +21,8 @@ namespace PCL.Views.Pages.Setup;
 /// </summary>
 public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
 {
+    private static readonly string[] InvalidInfoCharacters = ["\"", "\u201c", "\u201d"];
+
     private readonly DispatcherTimer _ramTimer = new()
     {
         Interval = TimeSpan.FromSeconds(1)
@@ -27,16 +30,17 @@ public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
 
     private MyComboBox? _comboRenderer;
     private MyCheckBox? _disableJlwCheckBox;
+    private bool _hasEntered;
     private bool _isActive;
-    private RamVisualState? _ramAnimationTarget;
-    private int _ramTextLeft = 2;
-    private int _ramTextRight = 1;
+    private MyHint? _javaWarning;
+    private MyHint? _memoryWarning;
     private bool _syncing;
 
     public PageSetupLaunch()
     {
         InitializeComponent();
         PanScroll = PanBack;
+        InitializeOptions();
         DataContext = ViewModel;
 
         SliderRamCustom.getHintText = new Func<object, object>(value =>
@@ -44,15 +48,15 @@ public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
         SliderRamInitialCustom.getHintText = new Func<object, object>(value =>
             $"{Lang.Number(PageSetupLaunchViewModel.GetRamFromTick(Convert.ToInt32(value)), "N1")} GiB");
 
-        TextArgumentInfo.ValidateRules.Add(new BlacklistValidator(["\"", "\u201c", "\u201d"]));
+        TextArgumentInfo.TextValidator = static text =>
+            BlacklistValidator.GetFirstError(text, InvalidInfoCharacters);
         TextArgumentInfo.ValidatedTextChanged += (_, _) =>
         {
             if (!_syncing)
                 ViewModel.TypeInfoText = TextArgumentInfo.Text ?? string.Empty;
         };
-        TextArgumentWindowWidth.ValidateRules.Add(new IntValidator(9999, 1));
-        TextArgumentWindowHeight.ValidateRules.Add(new IntValidator(9999, 1));
-
+        TextArgumentWindowWidth.TextValidator = TextArgumentWindowHeight.TextValidator =
+            static text => IntValidator.GetFirstError(text, 9999, 1);
         RadioRamType0.Check += (_, _) => WriteRamType(0);
         RadioRamType1.Check += (_, _) => WriteRamType(1);
         SliderRamCustom.Change += (_, _) => RefreshRamVisual(false);
@@ -61,17 +65,12 @@ public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
         BtnSwitch.Click += (_, _) => SwitchToInstanceSetup();
 
         _ramTimer.Tick += (_, _) => RefreshRamVisual(true);
-        PanRamDisplay.SizeChanged += (_, _) => RefreshRamText();
-        LabRamGame.SizeChanged += (_, _) => RefreshRamText();
-        LabRamGameTitle.SizeChanged += (_, _) => RefreshRamText();
-        LabRamUsed.SizeChanged += (_, _) => RefreshRamText();
-        LabRamTotal.SizeChanged += (_, _) => RefreshRamText();
-        LabRamUsedTitle.SizeChanged += (_, _) => RefreshRamText();
 
         Loaded += (_, _) => _ramTimer.Start();
         Unloaded += (_, _) =>
         {
             _ramTimer.Stop();
+            ViewModel.CancelRamPreview();
             _isActive = false;
         };
     }
@@ -97,24 +96,90 @@ public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
         Reload();
     }
 
+    private void InitializeOptions()
+    {
+        SetupOption.SetItems(
+            ComboArgumentIndieV2,
+            new SetupOption(
+                "Common.Option.Off",
+                "Setup.Launch.Options.InstanceIsolation.None.ToolTip"),
+            new SetupOption(
+                "Setup.Launch.Options.InstanceIsolation.ModdedOnly",
+                "Setup.Launch.Options.InstanceIsolation.ModdedOnly.ToolTip"),
+            new SetupOption(
+                "Setup.Launch.Options.InstanceIsolation.NonRelease",
+                "Setup.Launch.Options.InstanceIsolation.NonRelease.ToolTip"),
+            new SetupOption("Setup.Launch.Options.InstanceIsolation.ModdedAndNonRelease"),
+            new SetupOption(
+                "Setup.Launch.Options.InstanceIsolation.All",
+                "Setup.Launch.Options.InstanceIsolation.All.ToolTip"));
+        SetupOption.SetItems(
+            ComboArgumentTitle,
+            new SetupOption("Setup.Launch.Options.WindowTitle.SampleFormat"));
+        SetupOption.SetItems(
+            ComboArgumentVisibie,
+            new SetupOption("Setup.Launch.Options.Visibility.CloseImmediately"),
+            new SetupOption(null),
+            new SetupOption("Setup.Launch.Options.Visibility.HideAndCloseOnExit"),
+            new SetupOption("Setup.Launch.Options.Visibility.HideAndReopenOnExit"),
+            new SetupOption("Setup.Launch.Options.Visibility.Minimize"),
+            new SetupOption("Setup.Launch.Options.Visibility.KeepUnchanged"));
+        SetupOption.SetItems(
+            ComboArgumentPriority,
+            new SetupOption("Setup.Launch.Options.Priority.RealTime", Tag: "4"),
+            new SetupOption("Setup.Launch.Options.Priority.High", Tag: "3"),
+            new SetupOption("Setup.Launch.Options.Priority.AboveNormal", Tag: "0"),
+            new SetupOption("Setup.Launch.Options.Priority.Normal", Tag: "1"),
+            new SetupOption("Setup.Launch.Options.Priority.BelowNormal", Tag: "2"));
+        SetupOption.SetItems(
+            ComboArgumentWindowType,
+            new SetupOption("Setup.Launch.Options.WindowSize.Fullscreen"),
+            new SetupOption("Common.Option.Default"),
+            new SetupOption("Setup.Launch.Options.WindowSize.SameAsLauncher"),
+            new SetupOption(
+                "Setup.Launch.Options.WindowSize.Custom",
+                "Setup.Launch.Options.WindowSize.CustomHeightBug.ToolTip"),
+            new SetupOption("Setup.Launch.Options.WindowSize.Maximized"));
+        SetupOption.SetItems(
+            ComboMsAuthType,
+            new SetupOption("Setup.Launch.Options.MsAuth.AuthorizationCode"),
+            new SetupOption("Setup.Launch.Options.MsAuth.DeviceCode"));
+        SetupOption.SetItems(
+            ComboPreferredIpStack,
+            new SetupOption("Setup.Launch.Options.IpStack.Ipv4"),
+            new SetupOption("Setup.Launch.Options.IpStack.JavaDefault"),
+            new SetupOption("Setup.Launch.Options.IpStack.Ipv6"));
+    }
+
     public override void OnNavigatedTo(PageParameter? parameter)
     {
         PanBack.ScrollToHome();
         _isActive = true;
-        Reload();
+        Reload(_hasEntered);
+        _hasEntered = true;
     }
 
     public override void OnNavigatedFrom()
     {
         _isActive = false;
+        ViewModel.CancelRamPreview();
     }
 
     public void Reload()
     {
+        Reload(true);
+    }
+
+    private void Reload(bool readConfig)
+    {
+        using var controlScope = AnimationService.SuspendControl();
         _syncing = true;
         try
         {
-            ViewModel.Reload();
+            if (readConfig)
+                ViewModel.Reload();
+            else
+                ViewModel.RefreshDisplayState();
             RefreshRendererCombo();
             var ramType = Math.Clamp(ViewModel.MemoryAllocationMode, 0, 1);
             (ramType == 0 ? RadioRamType0 : RadioRamType1).SetChecked(true, false);
@@ -151,7 +216,7 @@ public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
     {
         if (_syncing) return;
         ViewModel.MemoryAllocationMode = type;
-        RefreshRamVisual(false);
+        RefreshRamVisual(true);
     }
 
     #region 确认框
@@ -187,6 +252,12 @@ public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
         var previousValue = (int)Config.Launch.LauncherVisibility;
         var selected = ComboArgumentVisibie.SelectedIndex;
         if (selected == previousValue || !IsUserSelecting(ComboArgumentVisibie)) return;
+        if (selected == 1)
+        {
+            ComboArgumentVisibie.SetCurrentValue(ComboBox.SelectedIndexProperty, previousValue);
+            return;
+        }
+
         if (selected != 0)
         {
             ViewModel.VisibilityIndex = selected;
@@ -295,161 +366,35 @@ public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
 
     #region 内存可视化
 
-    private void RefreshRamVisual(bool animate)
+    private async void RefreshRamVisual(bool animate)
     {
         if (!_isActive) return;
-        var state = ViewModel.BuildRamVisual();
-        if (state is null) return;
+        var state = await ViewModel.BuildRamVisualAsync();
+        if (!_isActive || state is null) return;
         SliderRamCustom.MaxValue = state.MaxTick;
-        if (animate)
-            AnimateRamColumns(state);
-        else
-            SetRamColumnWidths(state);
-        Dispatcher.UIThread.Post(RefreshRamText, DispatcherPriority.Loaded);
+        PanRamDisplay.Update(state, animate);
+        if (ViewModel.RamWarnVisible && _javaWarning is null)
+            _javaWarning = AddWarning("Setup.Launch.Memory.Warning.Java32Bit", 0);
+        if (ViewModel.RamTooHighVisible && _memoryWarning is null)
+            _memoryWarning = AddWarning(
+                "Setup.Launch.Memory.Warning.TooMuch",
+                _javaWarning is null ? 0 : 1,
+                30d);
+        _javaWarning?.IsVisible = ViewModel.RamWarnVisible;
+        _memoryWarning?.IsVisible = ViewModel.RamTooHighVisible;
     }
 
-    private void AnimateRamColumns(RamVisualState state)
+    private MyHint AddWarning(string key, int index, double height = double.NaN)
     {
-        var columns = PanRamDisplay.ColumnDefinitions;
-        const string animationKey = "SetupLaunch Ram Grid";
-
-        if (_ramAnimationTarget is { } previous)
+        var hint = new MyHint
         {
-            var total = state.Used + state.GameActual + state.Empty;
-            var largestDelta = Math.Max(
-                Math.Abs(state.Used - previous.Used),
-                Math.Max(
-                    Math.Abs(state.GameActual - previous.GameActual),
-                    Math.Abs(state.Empty - previous.Empty)));
-            if (total > 0d && largestDelta * PanRamDisplay.Bounds.Width / total < 1d)
-                return;
-        }
-
-        _ramAnimationTarget = state;
-        if (ContainerAnimation.CanAnimate(this))
-        {
-            AnimationService.Run(
-                new List<IAnimation>
-                {
-                    new GridLengthWidthAnimation(
-                        columns[0],
-                        state.Used - columns[0].Width.Value,
-                        800,
-                        ease: new FluentEaseOut(EasePower.Strong)),
-                    new GridLengthWidthAnimation(
-                        columns[1],
-                        state.GameActual - columns[1].Width.Value,
-                        800,
-                        ease: new FluentEaseOut(EasePower.Strong)),
-                    new GridLengthWidthAnimation(
-                        columns[2],
-                        Math.Max(state.Empty, 0.001d) - columns[2].Width.Value,
-                        800,
-                        ease: new FluentEaseOut(EasePower.Strong))
-                },
-                animationKey);
-            return;
-        }
-
-        AnimationService.CancelAnimationByName(animationKey);
-        SetRamColumnWidths(state);
-    }
-
-    private void SetRamColumnWidths(RamVisualState state)
-    {
-        _ramAnimationTarget = state;
-        var columns = PanRamDisplay.ColumnDefinitions;
-        columns[0].Width = new GridLength(state.Used, GridUnitType.Star);
-        columns[1].Width = new GridLength(state.GameActual, GridUnitType.Star);
-        columns[2].Width = new GridLength(Math.Max(state.Empty, 0.001d), GridUnitType.Star);
-    }
-
-    /// <summary>按已用内存条宽度动态调整右侧文本位置，避免与已用内存文本重叠。</summary>
-    private void RefreshRamText()
-    {
-        if (!_isActive || PanRamDisplay.Bounds.Width <= 0d) return;
-
-        var rectUsedWidth = RectRamUsed.Bounds.Width;
-        var totalWidth = PanRamDisplay.Bounds.Width;
-        var labGameWidth = LabRamGame.Bounds.Width;
-        var labUsedWidth = LabRamUsed.Bounds.Width;
-        var labTotalWidth = LabRamTotal.Bounds.Width;
-        var labGameTitleWidth = LabRamGameTitle.Bounds.Width;
-        var labUsedTitleWidth = LabRamUsedTitle.Bounds.Width;
-
-        int left;
-        if (rectUsedWidth - 30d < labUsedWidth || rectUsedWidth - 30d < labUsedTitleWidth)
-            left = 0;
-        else if (rectUsedWidth - 25d < labUsedWidth + labTotalWidth)
-            left = 1;
-        else
-            left = 2;
-        if (_ramTextLeft != left)
-        {
-            _ramTextLeft = left;
-            var usedOpacity = left switch
-            {
-                0 => 0d,
-                1 => 1d,
-                _ => 1d
-            };
-            var totalOpacity = left == 0 ? 0d : 1d;
-            var titleOpacity = left == 0 ? 0d : 0.7d;
-            AnimationService.Run(
-                new List<IAnimation>
-                {
-                    new OpacityAnimation(LabRamUsed, usedOpacity - LabRamUsed.Opacity, 100),
-                    new OpacityAnimation(LabRamTotal, totalOpacity - LabRamTotal.Opacity, 100),
-                    new OpacityAnimation(
-                        LabRamUsedTitle,
-                        titleOpacity - LabRamUsedTitle.Opacity,
-                        100)
-                },
-                "SetupLaunch Ram TextLeft");
-        }
-
-        int right;
-        if (totalWidth < labGameWidth + 2d + rectUsedWidth
-            || totalWidth < labGameTitleWidth + 2d + rectUsedWidth)
-            right = 0;
-        else
-            right = 1;
-
-        var targetGameLeft = right == 0
-            ? totalWidth - labGameWidth
-            : 2d + rectUsedWidth;
-        var targetTitleLeft = right == 0
-            ? totalWidth - labGameTitleWidth
-            : 2d + rectUsedWidth;
-
-        if (ContainerAnimation.CanAnimate(this)
-            && (right != _ramTextRight
-                || AnimationService.IsAnimationRunning("SetupLaunch Ram TextRight")))
-        {
-            AnimationService.Run(
-                new List<IAnimation>
-                {
-                    new XAnimation(
-                        LabRamGame,
-                        targetGameLeft - LabRamGame.Margin.Left,
-                        100,
-                        ease: new FluentEaseOut(EasePower.Weak)),
-                    new XAnimation(
-                        LabRamGameTitle,
-                        targetTitleLeft - LabRamGameTitle.Margin.Left,
-                        100,
-                        ease: new FluentEaseOut(EasePower.Weak))
-                },
-                "SetupLaunch Ram TextRight");
-        }
-        else
-        {
-            AnimationService.CancelAnimationByName("SetupLaunch Ram TextRight");
-            LabRamGame.Margin = new Thickness(targetGameLeft, 3d, 0d, 0d);
-            LabRamGameTitle.Margin = new Thickness(targetTitleLeft, 0d, 0d, 5d);
-        }
-
-        _ramTextRight = right;
+            Theme = MyHint.Themes.Yellow,
+            Margin = new Thickness(0, 0, 0, 12),
+            Height = height
+        };
+        hint.SetLocalizedValue(MyHint.TextProperty, key);
+        PanMemory.Children.Insert(index, hint);
+        return hint;
     }
 
     #endregion
@@ -525,4 +470,39 @@ public partial class PageSetupLaunch : MyPageRight, ISetupResetPage
     }
 
     #endregion
+}
+
+internal sealed record SetupOption(
+    string? Key,
+    string? ToolTipKey = null,
+    string? Tag = null)
+{
+    private static readonly FuncDataTemplate<SetupOption> OptionTemplate = new((option, _) =>
+    {
+        if (option?.Key is not { } key) return null;
+        var label = new TextBlock();
+        label.SetLocalizedValue(TextBlock.TextProperty, key);
+        return label;
+    });
+
+    public override string ToString()
+    {
+        return Key is null ? string.Empty : Lang.Text(Key);
+    }
+
+    internal static void SetItems(MyComboBox combo, params SetupOption[] options)
+    {
+        combo.ItemTemplate = OptionTemplate;
+        combo.ContainerPrepared += static (_, args) =>
+        {
+            if (args.Container is not MyComboBoxItem { Content: SetupOption option } item) return;
+            item.IsVisible = item.IsEnabled = option.Key is not null;
+            item.Tag = option.Tag;
+            if (option.ToolTipKey is not null)
+                item.SetLocalizedValue(ToolTip.TipProperty, option.ToolTipKey);
+            else
+                item.ClearValue(ToolTip.TipProperty);
+        };
+        combo.ItemsSource = options;
+    }
 }

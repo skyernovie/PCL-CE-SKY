@@ -5,7 +5,7 @@ using PCL.Core.ViewModel;
 
 namespace PCL;
 
-/// <summary>资源列表条目的视图模型。负责标题、标签、统计列、tooltip 与收藏状态， 控件本身只负责按照这些状态构建/更新视觉树。</summary>
+/// <summary>资源列表条目的视图模型。负责标题、标签、统计列与收藏状态， 控件本身只负责按照这些状态构建/更新视觉树。</summary>
 public partial class MyCompItemViewModel : ViewModelBase
 {
     public const string VersionSizeGroup = "CompItemVersion";
@@ -20,8 +20,6 @@ public partial class MyCompItemViewModel : ViewModelBase
         (Project?.Description ?? string.Empty)
         .Replace("\r", string.Empty)
         .Replace("\n", string.Empty);
-
-    [ObservableProperty] public partial string? DescriptionToolTip { get; set; }
 
     public string DownloadText =>
         Project is null
@@ -53,7 +51,11 @@ public partial class MyCompItemViewModel : ViewModelBase
                 ? "CurseForge"
                 : "Modrinth";
 
-    public string SubTitleText => Project?.GetControlTitle(true).Value ?? string.Empty;
+    internal KeyValuePair<string, string> Titles =>
+        Project?.GetControlTitle(true)
+        ?? new KeyValuePair<string, string>(string.Empty, string.Empty);
+
+    public string SubTitleText => Titles.Value;
 
     public bool SubTitleVisible => !string.IsNullOrEmpty(SubTitleText);
 
@@ -62,12 +64,12 @@ public partial class MyCompItemViewModel : ViewModelBase
             ? Lang.TimeSpan(lastUpdate - DateTime.Now, 1)
             : string.Empty;
 
-    public string TitleText => Project?.GetControlTitle(true).Key ?? string.Empty;
+    public string TitleText => Titles.Key;
 
     [ObservableProperty] public partial bool UseSharedSizeGroups { get; set; } = true;
 
     public string VersionText =>
-        Project is null
+        Project is null || (!_showMcVersionDesc && !_showLoaderDesc)
             ? string.Empty
             : Project.BuildVersionDescription(_showMcVersionDesc, _showLoaderDesc);
 
@@ -113,25 +115,22 @@ public partial class MyCompItemViewModel : ViewModelBase
         Tags = [.. project.Tags];
         ShowVersion = showMcVersionDesc || showLoaderDesc;
         ShowTime = project.LastUpdate is not null;
-        ShowDownload = !string.IsNullOrEmpty(DownloadText);
+        ShowDownload = true;
         ShowSource = true;
         ShowFavoriteButton = showFavoriteButton;
         ShowDownloadButton = showQuickDownload;
         IsVirtualized = false;
-        NotifyTextProperties();
+        TextRevision++;
+        OnPropertyChanged(string.Empty);
         RefreshFavoriteStatus();
     }
 
-    private void NotifyTextProperties()
+    internal int TextRevision { get; private set; }
+
+    protected override void OnLanguageChanged()
     {
-        OnPropertyChanged(nameof(TitleText));
-        OnPropertyChanged(nameof(SubTitleText));
-        OnPropertyChanged(nameof(SubTitleVisible));
-        OnPropertyChanged(nameof(DescriptionText));
-        OnPropertyChanged(nameof(VersionText));
-        OnPropertyChanged(nameof(TimeText));
-        OnPropertyChanged(nameof(DownloadText));
-        OnPropertyChanged(nameof(SourceText));
+        TextRevision++;
+        base.OnLanguageChanged();
     }
 
     [RelayCommand]
@@ -160,12 +159,6 @@ public partial class MyCompItemViewModel : ViewModelBase
     public void PrepareForReuse()
     {
         IsVirtualized = true;
-        DescriptionToolTip = null;
-    }
-
-    public void SetDescriptionToolTip(string? tooltip)
-    {
-        DescriptionToolTip = tooltip;
     }
 
     [RelayCommand]

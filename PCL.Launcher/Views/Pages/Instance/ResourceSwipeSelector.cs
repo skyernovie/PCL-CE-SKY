@@ -16,7 +16,7 @@ public sealed class ResourceSwipeSelector
     private readonly Func<int> _count;
     private readonly Func<int, bool> _isSelected;
     private readonly Dictionary<int, bool> _originalStates = [];
-    private readonly Panel _panel;
+    private readonly ItemsControl _panel;
     private readonly Action _refreshBar;
     private readonly MyResourceSelectBar _selectBar;
     private readonly Action<int, bool, bool> _setSelected;
@@ -29,7 +29,7 @@ public sealed class ResourceSwipeSelector
     private bool _targetChecked;
 
     public ResourceSwipeSelector(
-        Panel panel,
+        ItemsControl panel,
         MyResourceSelectBar selectBar,
         Func<int> count,
         Func<int, bool> isSelected,
@@ -89,7 +89,7 @@ public sealed class ResourceSwipeSelector
         _pressPoint = e.GetPosition(_panel);
         _startIndex = index;
         _rangeStart = index;
-        _rangeEnd = index;
+        _rangeEnd = index - 1;
         _targetChecked = !_isSelected(index);
         _originalStates.Clear();
         RecordOriginal(index);
@@ -149,19 +149,27 @@ public sealed class ResourceSwipeSelector
         var newStart = Math.Min(_startIndex, index);
         var newEnd = Math.Max(_startIndex, index);
 
-        for (var i = _rangeStart; i <= _rangeEnd; i++)
-            if (i < newStart || i > newEnd)
-                RestoreIndex(i);
+        if (newStart == _rangeStart && newEnd == _rangeEnd)
+            return;
+
+        for (var i = _rangeStart; i < newStart; i++)
+            RestoreIndex(i);
+        for (var i = _rangeEnd; i > newEnd; i--)
+            RestoreIndex(i);
+        for (var i = newStart; i < _rangeStart; i++)
+            SelectIndex(i);
+        for (var i = _rangeEnd + 1; i <= newEnd; i++)
+            SelectIndex(i);
 
         _rangeStart = newStart;
         _rangeEnd = newEnd;
-        for (var i = newStart; i <= newEnd; i++)
-        {
-            RecordOriginal(i);
-            _setSelected(i, _targetChecked, true);
-        }
-
         _refreshBar();
+    }
+
+    private void SelectIndex(int index)
+    {
+        RecordOriginal(index);
+        _setSelected(index, _targetChecked, true);
     }
 
     private void RecordOriginal(int index)
@@ -206,14 +214,12 @@ public sealed class ResourceSwipeSelector
 
     private int IndexAt(Point point)
     {
-        var count = Math.Min(_panel.Children.Count, _count());
-        for (var i = 0; i < count; i++)
+        foreach (var child in _panel.GetRealizedContainers())
         {
-            var child = _panel.Children[i];
             var origin = child.TranslatePoint(default, _panel);
             if (origin is not null
                 && new Rect(origin.Value, child.Bounds.Size).Contains(point))
-                return i;
+                return _panel.IndexFromContainer(child);
         }
 
         return -1;

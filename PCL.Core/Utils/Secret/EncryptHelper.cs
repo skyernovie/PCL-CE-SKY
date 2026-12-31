@@ -12,7 +12,6 @@ using PCL.Core.Utils.Encryption;
 using PCL.Core.Utils.Exts;
 using Aes = System.Runtime.Intrinsics.X86.Aes;
 
-
 namespace PCL.Core.Utils.Secret;
 
 public static class EncryptHelper
@@ -20,6 +19,10 @@ public static class EncryptHelper
     private static readonly byte[] _Key = [.. "PCL CE Encryption Key"u8];
 
     /// <summary>密钥文件的本地保护方案，由平台决定（Windows DPAPI / 其他平台机器绑定 AES-GCM）。</summary>
+    [AllowPlatformApi(
+        typeof(OperatingSystem),
+        nameof(OperatingSystem.IsWindows),
+        "在平台服务尚未初始化时选择密钥保护方式。")]
     private static readonly Lazy<IKeyProtector> _KeyProtectorFactory = new(() =>
         ApplicationRuntime.IsInitialized
             ? ApplicationRuntime.Current.Platform.CreateKeyProtector(_Key)
@@ -236,9 +239,10 @@ public static class EncryptHelper
     private static byte[] _LoadOrCreateKey()
     {
         var keyFile = KeyFilePath;
+        var replacing = File.Exists(keyFile);
         try
         {
-            if (File.Exists(keyFile)) return _ReadKey(keyFile);
+            if (replacing) return _ReadKey(keyFile);
         }
         // IOException / UnauthorizedAccessException 属瞬时故障（占用、杀软扫描），故意不在此列：
         // 照常抛出、下次访问重试，绝不能因此换掉一把还能用的密钥。
@@ -250,7 +254,7 @@ public static class EncryptHelper
                 $"用户密钥无法解密，将重建（HRESULT=0x{ex.HResult:X8}，file={keyFile}）");
         }
 
-        return _CreateKey(keyFile);
+        return _CreateKey(keyFile, replacing);
     }
 
     /// <summary>读取密钥；旧版本保护（Windows v1）会在解密成功后惰性迁移为当前平台的存储版本。内容不可用时抛出。</summary>
@@ -269,7 +273,11 @@ public static class EncryptHelper
     }
 
     /// <summary>生成并落盘一把新密钥。本机密钥保护不可用时抛出（不伪造密钥，避免每次启动换钥匙）。</summary>
-    private static byte[] _CreateKey(string keyFile)
+    [AllowPlatformApi(
+        typeof(OperatingSystem),
+        nameof(OperatingSystem.IsWindows),
+        "创建密钥时选择平台支持的存储方式。")]
+    private static byte[] _CreateKey(string keyFile, bool replacing)
     {
         var key = new byte[32];
         RandomNumberGenerator.Fill(key);
@@ -281,7 +289,7 @@ public static class EncryptHelper
         _QuarantineBrokenKeyFile(keyFile); // 已确认能重建，才动原文件
         if (!_WriteKeyFile(keyFile, storeData))
             LogWrapper.Error("Encryption", $"用户密钥写入失败，本次运行仅使用内存密钥：{keyFile}");
-        else
+        else if (replacing)
             LogWrapper.Warn(
                 "Encryption",
                 $"用户密钥已重建（version {KeyProtector.Version}）。旧密钥保护的数据无法恢复，需要重新登录。");
@@ -289,6 +297,10 @@ public static class EncryptHelper
     }
 
     /// <summary>原子写入密钥文件（同目录临时文件 + 覆盖式移动）。</summary>
+    [AllowPlatformApi(
+        typeof(OperatingSystem),
+        nameof(OperatingSystem.IsWindows),
+        "仅在 Unix 上设置密钥文件的访问权限。")]
     private static bool _WriteKeyFile(string keyFile, byte[] storeData)
     {
         var tmpFile = $"{keyFile}.tmp{RandomUtils.NextInt(10000, 99999)}";

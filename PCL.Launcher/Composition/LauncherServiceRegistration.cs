@@ -4,7 +4,6 @@ using PCL.Core.Platform;
 using PCL.Core.UI;
 using PCL.Navigation;
 using PCL.Platform;
-using PCL.UI.Controls;
 using PCL.UI.SystemIntegration;
 using PCL.Views.Pages;
 using PCL.Views.Pages.Download;
@@ -44,9 +43,10 @@ public static class LauncherServiceRegistration
         services.AddLauncherUi();
         UiServiceRegistration.Validate(services);
         services.AddInstanceCategories();
+        services.AddInstallSelection();
+        services.AddDownloadLoaders();
 
         services.AddSingleton<IUpdatePolicy, WindowsUpdatePolicy>();
-        services.AddSingleton<IPlatformFontProvider, WindowsFontProvider>();
         services.AddSingleton<ITaskbarProgressBackend>(WindowsTaskbarProgress.Instance);
 
         // Host 的构造依赖。页面本身由 PageViewFactory 创建，不需要逐个注册。

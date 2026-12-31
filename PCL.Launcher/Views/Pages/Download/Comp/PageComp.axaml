@@ -1,7 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PCL"
              xmlns:ui="using:PCL.UI.Controls"
              xmlns:loc="using:PCL.Core.UI"
+             x:DataType="vm:PageCompViewModel"
+             x:CompileBindings="True"
              x:Class="PCL.Views.Pages.Download.PageComp">
     <Grid>
         <ui:MyScrollViewer x:Name="PanBack"
@@ -12,7 +15,7 @@
                             IsVisible="False">
                     <ui:MySearchBox x:Name="PanSearchBox"
                                     Margin="0,0,0,15"
-                                    HintText="{loc:Loc Download.Comp.Search.Hint}"
+                                    HintText="{Binding SearchHintText}"
                                     SearchButtonVisibility="True" />
                     <ui:MyCard Margin="0,0,0,15"
                                UseAnimation="False">
@@ -27,16 +30,7 @@
                             <ui:MyComboBox x:Name="ComboSearchSource"
                                            Grid.Row="0"
                                            Grid.Column="1"
-                                           MaxDropDownHeight="320">
-                                <ui:MyComboBoxItem Content="{loc:Loc Common.Option.All}"
-                                                   Tag="3" />
-                                <ui:MyComboBoxItem x:Name="ItemSourceCurseForge"
-                                                   Content="CurseForge"
-                                                   Tag="1" />
-                                <ui:MyComboBoxItem x:Name="ItemSourceModrinth"
-                                                   Content="Modrinth"
-                                                   Tag="2" />
-                            </ui:MyComboBox>
+                                           MaxDropDownHeight="320" />
                             <TextBlock Grid.Row="0"
                                        Grid.Column="2"
                                        Margin="5,0,5,0"
@@ -54,20 +48,7 @@
                             <ui:MyComboBox x:Name="ComboSearchSort"
                                            Grid.Row="0"
                                            Grid.Column="5"
-                                           MaxDropDownHeight="320">
-                                <ui:MyComboBoxItem Content="{loc:Loc Common.Option.Default}"
-                                                   Tag="1" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Download.Comp.Sort.Relevance}"
-                                                   Tag="2" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Download.Comp.Sort.Downloads}"
-                                                   Tag="3" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Download.Comp.Sort.Follows}"
-                                                   Tag="4" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Download.Comp.Sort.Latest}"
-                                                   Tag="5" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Download.Comp.Sort.Updated}"
-                                                   Tag="6" />
-                            </ui:MyComboBox>
+                                           MaxDropDownHeight="320" />
                             <StackPanel Grid.Row="0"
                                         Grid.Column="6"
                                         Orientation="Horizontal"
@@ -75,9 +56,11 @@
                                 <ui:MyIconButton x:Name="BtnSearchReset"
                                                  LogoScale="0.9"
                                                  Margin="3,0,0,0"
+                                                 ToolTip.Tip="{loc:Loc Download.Comp.Filter.Reset}"
                                                  SvgIcon="lucide/rotate-ccw" />
                                 <ui:MyIconButton x:Name="BtnSearchInstallModPack"
                                                  LogoScale="0.9"
+                                                 ToolTip.Tip="{loc:Loc Download.Comp.Filter.InstallModpack.ToolTip}"
                                                  SvgIcon="lucide/download"
                                                  IsVisible="False" />
                             </StackPanel>
@@ -101,32 +84,7 @@
                             <ui:MyComboBox x:Name="ComboSearchLoader"
                                            Grid.Row="2"
                                            Grid.Column="3"
-                                           MaxDropDownHeight="320">
-                                <ui:MyComboBoxItem Content="{loc:Loc Download.Comp.Filter.Loader.Any}"
-                                                   Tag="0" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Common.Installation.Forge}"
-                                                   Tag="1" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Common.Installation.NeoForge}"
-                                                   Tag="6" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Common.Installation.Fabric}"
-                                                   Tag="4" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Common.Installation.Quilt}"
-                                                   Tag="5" />
-                            </ui:MyComboBox>
-                            <ui:MyComboBox x:Name="ComboSearchShaderLoader"
-                                           Grid.Row="2"
-                                           Grid.Column="3"
-                                           IsVisible="False"
-                                           MaxDropDownHeight="320">
-                                <ui:MyComboBoxItem Content="{loc:Loc Download.Comp.Filter.Loader.AnyShader}"
-                                                   Tag="" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Download.Comp.Filter.Loader.VanillaAvailable}"
-                                                   Tag="/vanilla" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Common.Installation.Iris}"
-                                                   Tag="/iris" />
-                                <ui:MyComboBoxItem Content="{loc:Loc Common.Installation.OptiFine}"
-                                                   Tag="/optifine" />
-                            </ui:MyComboBox>
+                                           MaxDropDownHeight="320" />
                         </Grid>
                     </ui:MyCard>
                 </StackPanel>
@@ -136,23 +94,26 @@
                                Margin="0,0,0,15"
                                Theme="Yellow"
                                IsVisible="False" />
-                    <ui:MyCard>
+                    <ui:MyCard UseAnimation="False">
                         <StackPanel x:Name="PanProjects"
                                     Margin="12" />
                     </ui:MyCard>
                     <ui:MyCard x:Name="CardPages"
+                               Height="37"
                                Margin="0,15,0,0"
                                HorizontalAlignment="Center">
                         <StackPanel Orientation="Horizontal"
                                     Margin="10,7"
-                                    Spacing="5">
+                                    Height="23">
                             <ui:MyIconButton x:Name="BtnPageFirst"
-                                             Height="25"
-                                             Width="25"
+                                             Height="22"
+                                             Width="22"
+                                             Margin="0,0.5,5,0.5"
                                              SvgIcon="lucide/chevrons-left" />
                             <ui:MyIconButton x:Name="BtnPageLeft"
-                                             Height="25"
-                                             Width="25"
+                                             Height="23"
+                                             Width="23"
+                                             Margin="0,0,5,0"
                                              SvgIcon="lucide/chevron-left" />
                             <TextBlock x:Name="LabPage"
                                        Margin="8,0,13,0"
@@ -161,25 +122,26 @@
                                        Text="1"
                                        Foreground="{DynamicResource ColorBrush3}" />
                             <ui:MyIconButton x:Name="BtnPageRight"
-                                             Height="25"
-                                             Width="25"
-                                             Margin="0,0,25,0"
+                                             Height="23"
+                                             Width="23"
+                                             Margin="0,0,30,0"
                                              SvgIcon="lucide/chevron-right" />
                         </StackPanel>
                     </ui:MyCard>
                 </StackPanel>
+                <ui:MyCard x:Name="PanLoad"
+                           UseAnimation="False"
+                           Margin="40,30"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center">
+                    <ui:MyLoading x:Name="Load"
+                                  Margin="20,20,20,17"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Text="{Binding LoadText}"
+                                  AutoRun="False" />
+                </ui:MyCard>
             </StackPanel>
         </ui:MyScrollViewer>
-
-        <ui:MyCard x:Name="PanLoad"
-                   Margin="40"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center">
-            <ui:MyLoading x:Name="Load"
-                          Margin="20,20,20,17"
-                          HorizontalAlignment="Center"
-                          VerticalAlignment="Center"
-                          AutoRun="False" />
-        </ui:MyCard>
     </Grid>
 </UserControl>

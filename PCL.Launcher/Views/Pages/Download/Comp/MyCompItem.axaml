@@ -1,16 +1,20 @@
 <Grid xmlns="https://github.com/avaloniaui"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:vm="using:PCL"
+      xmlns:comp="using:PCL.Views.Pages.Download"
       xmlns:ui="using:PCL.UI.Controls"
       xmlns:svg="using:PCL.UI.Controls.SvgIcon"
       xmlns:loc="using:PCL.Core.UI"
       x:Class="PCL.Views.Pages.Download.MyCompItem"
-      x:DataType="vm:MyCompItemViewModel"
-      x:CompileBindings="True"
       x:Name="PanBack"
-      Height="64"
+      Height="{x:Static comp:MyCompItem.RowHeight}"
       RenderTransformOrigin="0.5,0.5"
       Background="{DynamicResource ColorBrushSemiTransparent}">
+    <Grid.Transitions>
+        <Transitions>
+            <BrushTransition Property="Background"
+                             Duration="0:0:0.3" />
+        </Transitions>
+    </Grid.Transitions>
     <Grid.ColumnDefinitions>
         <ColumnDefinition Width="7" />
         <ColumnDefinition Width="50" />
@@ -31,7 +35,7 @@
             Grid.ColumnSpan="99"
             Grid.RowSpan="99"
             CornerRadius="3"
-            BorderThickness="1"
+            BorderThickness="{DynamicResource ListItemBorderThickness}"
             Background="{DynamicResource ColorBrush7}"
             BorderBrush="{DynamicResource ColorBrush6}"
             IsHitTestVisible="False"
@@ -57,53 +61,50 @@
                                RadiusY="6" />
         </Border.Clip>
         <ui:MyImage x:Name="PathLogo"
+                    DecodeWidth="128"
                     CornerRadius="6"
                     FallbackSource="avares://PCL.Launcher/Assets/Images/Icons/NoIcon.png"
                     Stretch="Uniform"
                     IsHitTestVisible="False" />
     </Border>
 
-    <StackPanel Grid.Column="3"
-                Grid.ColumnSpan="2"
-                Grid.Row="1"
-                VerticalAlignment="Center"
-                Orientation="Horizontal"
-                IsHitTestVisible="False">
+    <DockPanel Grid.Column="3"
+               Grid.ColumnSpan="2"
+               Grid.Row="1"
+               VerticalAlignment="Center"
+               IsHitTestVisible="False">
         <TextBlock x:Name="LabTitle"
                    TextTrimming="WordEllipsis"
                    FontSize="14"
-                   Text="{Binding ViewModel.TitleText, ElementName=PanBack}"
                    Foreground="{DynamicResource ColorBrush1}" />
         <TextBlock x:Name="LabTitleRaw"
                    TextTrimming="WordEllipsis"
                    FontSize="12"
-                   Text="{Binding ViewModel.SubTitleText, ElementName=PanBack}"
                    Foreground="{DynamicResource ColorBrushGray1}"
                    Opacity="0.4"
+                   VerticalAlignment="Center" />
+    </DockPanel>
+
+    <DockPanel Grid.Row="2"
+               Grid.Column="3"
+               Grid.ColumnSpan="2">
+        <ui:TagPanel x:Name="PanTags"
+                     Orientation="Horizontal"
+                     VerticalAlignment="Center"
+                     Margin="-1,0,1,0"
+                     IsVisible="False" />
+
+        <TextBlock x:Name="LabInfo"
                    VerticalAlignment="Center"
-                   IsVisible="{Binding ViewModel.SubTitleVisible, ElementName=PanBack}" />
-    </StackPanel>
-
-    <StackPanel x:Name="PanTags"
-                Grid.Row="2"
-                Grid.Column="3"
-                Orientation="Horizontal"
-                VerticalAlignment="Center"
-                Margin="-1,0,1,0"
-                IsVisible="False" />
-
-    <TextBlock x:Name="LabInfo"
-               Grid.Row="2"
-               Grid.Column="4"
-               VerticalAlignment="Center"
-               Margin="0,0,3,0.5"
-               Text="{Binding ViewModel.DescriptionText, ElementName=PanBack}"
-               TextTrimming="CharacterEllipsis"
-               FontSize="12"
-               Foreground="{DynamicResource ColorBrushGray3}"
-               IsHitTestVisible="True" />
+                   Margin="0,0,3,0.5"
+                   TextTrimming="CharacterEllipsis"
+                   FontSize="12"
+                   Foreground="{DynamicResource ColorBrushGray3}"
+                   IsHitTestVisible="True" />
+    </DockPanel>
 
     <Grid x:Name="PanStats"
+          Margin="0,-1"
           Grid.Row="3"
           Grid.Column="3"
           Grid.ColumnSpan="2"
@@ -143,7 +144,6 @@
                    VerticalAlignment="Center"
                    FontSize="12"
                    TextTrimming="WordEllipsis"
-                   Text="{Binding ViewModel.VersionText, ElementName=PanBack}"
                    Foreground="{DynamicResource ColorBrushGray3}" />
 
         <svg:SvgIcon x:Name="SvgIconDownload"
@@ -159,7 +159,6 @@
                    Margin="5,0,2,0"
                    VerticalAlignment="Center"
                    FontSize="12"
-                   Text="{Binding ViewModel.DownloadText, ElementName=PanBack}"
                    Foreground="{DynamicResource ColorBrushGray4}" />
 
         <svg:SvgIcon x:Name="SvgIconTime"
@@ -176,7 +175,6 @@
                    Margin="5,0,2,0"
                    VerticalAlignment="Center"
                    FontSize="12"
-                   Text="{Binding ViewModel.TimeText, ElementName=PanBack}"
                    Foreground="{DynamicResource ColorBrushGray4}" />
 
         <svg:SvgIcon x:Name="SvgIconSource"
@@ -192,7 +190,6 @@
                    Margin="5,0,2,0"
                    VerticalAlignment="Center"
                    FontSize="12"
-                   Text="{Binding ViewModel.SourceText, ElementName=PanBack}"
                    Foreground="{DynamicResource ColorBrushGray4}" />
     </Grid>
 
@@ -209,14 +206,12 @@
                          Height="25"
                          Width="25"
                          Margin="0,0,4,0"
-                         Theme="Custom"
                          SvgIcon="lucide/download"
                          IsVisible="False"
                          ToolTip.Tip="{loc:Loc Download.Comp.QuickDownload.Btn.ToolTip}" />
         <ui:MyIconButton x:Name="BtnFavorite"
                          Height="25"
                          Width="25"
-                         Theme="Custom"
                          SvgIcon="lucide/heart"
                          ToolTip.Tip="{loc:Loc Download.Comp.Detail.Favorite}" />
     </StackPanel>

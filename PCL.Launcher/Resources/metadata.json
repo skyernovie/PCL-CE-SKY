@@ -1,10 +1,10 @@
-﻿{
+{
   "name": "PCL-CE-SKY",
   "version": {
-    "base": "1.0.0.4",
+    "base": "1.0.0.5",
     "upstream": "2.12.1",
     "suffix": "",
-    "code": 5
+    "code": 6
   },
   "licenses": [
     {
@@ -15,8 +15,14 @@
     },
     {
       "name": "Avalonia",
-      "info": "Copyright © Avalonia Team\nLicensed under the MIT License.\nIncludes Avalonia.Desktop, Avalonia.Themes.Fluent and Avalonia.Fonts.Inter.",
+      "info": "Copyright © Avalonia Team\nLicensed under the MIT License.\nIncludes Avalonia.Desktop, Avalonia.Wayland, Avalonia.Themes.Fluent and Avalonia.Fonts.Inter.\nAvalonia.Headless (tests only).",
       "website": "https://avaloniaui.net/",
+      "license": "https://licenses.nuget.org/MIT"
+    },
+    {
+      "name": "CodePunk.Highlight.Core",
+      "info": "Copyright © 2025 Neil Gilbert, CodePunk\nLicensed under the MIT License.",
+      "website": "https://github.com/neil-gilbert/CodePunk.Highlight",
       "license": "https://licenses.nuget.org/MIT"
     },
     {
@@ -30,18 +36,6 @@
       "info": "Copyright © DapperLib\nLicensed under the Apache-2.0 license.",
       "website": "https://github.com/DapperLib/Dapper",
       "license": "https://licenses.nuget.org/Apache-2.0"
-    },
-    {
-      "name": "DotNet.Glob",
-      "info": "Copyright © 2015-present Darrell Tunnell\nLicensed under the MIT license.",
-      "website": "https://github.com/dazinator/DotNet.Glob",
-      "license": "https://github.com/dazinator/DotNet.Glob/blob/master/LICENSE"
-    },
-    {
-      "name": "Downloader",
-      "info": "Copyright © Behzad Khosravifar\nLicensed under the MIT license.",
-      "website": "https://github.com/bezzad/Downloader",
-      "license": "https://github.com/bezzad/Downloader/blob/master/LICENSE"
     },
     {
       "name": "FluentValidation",
@@ -104,6 +98,12 @@
       "license": "https://github.com/HMCL-dev/lwjgl-unsafe-agent/blob/main/LICENSE"
     },
     {
+      "name": "Markdig",
+      "info": "Copyright © Alexandre Mutel\nLicensed under the BSD-2-Clause License.",
+      "website": "https://github.com/xoofx/markdig",
+      "license": "https://licenses.nuget.org/BSD-2-Clause"
+    },
+    {
       "name": "Mesa Loader Windows",
       "info": "Copyright © 2024 Glavo\nLicensed under the Apache 2 License.",
       "website": "https://github.com/HMCL-dev/mesa-loader-windows",
@@ -129,7 +129,7 @@
     },
     {
       "name": "MiniAudioEx",
-      "info": "Copyright © 2026 W.M.R Jap-A-Joe\nLicensed under the MIT License.\nIncludes JAJ.Packages.MiniAudioEx 3.3.7 and its miniaudio native backends.",
+      "info": "Copyright © 2026 W.M.R Jap-A-Joe\nLicensed under the MIT License.\nIncludes JAJ.Packages.MiniAudioEx and its miniaudio native backends.",
       "website": "https://github.com/japajoe/MiniAudioExNET",
       "license": "https://github.com/japajoe/MiniAudioExNET/blob/master/LICENSE"
     },
@@ -180,12 +180,6 @@
       "info": "Copyright © Eric Sink\nLicensed under the Apache-2.0 License.",
       "website": "https://github.com/ericsink/SQLitePCL.raw",
       "license": "https://licenses.nuget.org/Apache-2.0"
-    },
-    {
-      "name": "Stun.Net",
-      "info": "Copyright © Bruce Wayne",
-      "website": "https://github.com/HMBSbige/NatTypeTester",
-      "license": "https://github.com/HMBSbige/NatTypeTester/blob/master/LICENSE"
     },
     {
       "name": "System.IdentityModel.Tokens.Jwt",

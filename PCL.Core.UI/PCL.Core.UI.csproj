@@ -17,17 +17,20 @@
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="CodePunk.Highlight.Core" Version="0.4.0" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+        <PackageReference Include="Markdig" Version="1.8.0" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
         <PackageReference Include="Avalonia" Version="12.2.0" />
         <PackageReference Include="Avalonia.Skia" Version="12.2.0" />
     </ItemGroup>
     <ItemGroup>
+        <AdditionalFiles Include="..\PCL.Localization\Languages\zh-CN.axaml" />
+        <ProjectReference Include="..\PCL.Analyzers\PCL.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
         <ProjectReference Include="..\PCL.Core\PCL.Core.csproj" />
     </ItemGroup>
     <ItemGroup>
-        <AvaloniaResource Include="..\PCL.Localization\Languages\*.axaml">
-            <Link>Localization\Languages\%(Filename)%(Extension)</Link>
-        </AvaloniaResource>
+        <EmbeddedResource Include="..\PCL.Localization\Languages\*.axaml"
+                LogicalName="PCL.Localization.%(Filename)%(Extension)" />
     </ItemGroup>
 </Project>

@@ -5,6 +5,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using PCL.Core.Logging;
 using PCL.Core.UI.Theme;
@@ -55,7 +56,22 @@ public partial class MyIconButton : Border
     public MyIconButton()
     {
         InitializeComponent();
+        if (Application.Current is not App)
+        {
+            var uri = new Uri("avares://PCL.Launcher/UI/Styles/Controls/MyIconButton.axaml");
+            Styles.Add(
+                new StyleInclude(uri)
+                {
+                    Source = uri
+                });
+        }
 
+        ShapeSvgIcon.IconBrush = Path.Fill;
+        Path.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == Shape.FillProperty)
+                ShapeSvgIcon.IconBrush = Path.Fill;
+        };
         _ApplyThemeClasses();
         RefreshAnim(false);
 
@@ -63,7 +79,7 @@ public partial class MyIconButton : Border
         PointerReleased += _OnPointerReleased;
         PointerEntered += (_, _) => RefreshAnim();
         PointerExited += _OnPointerExited;
-        KeyboardActivation.Attach(this, modifiers => PerformClick(modifiers));
+        KeyboardActivation.Attach(this, PerformClick);
 
         Loaded += (_, _) =>
         {
@@ -81,7 +97,7 @@ public partial class MyIconButton : Border
 
             RefreshAnim(false);
         };
-        ActualThemeVariantChanged += (_, _) => RefreshAnim(false);
+        ActualThemeVariantChanged += (_, _) => RefreshAnim(true, ThemeTransition.DurationMilliseconds);
         ThemeRefreshWatcher.Watch(this, () => RefreshAnim(false));
         Unloaded += (_, _) =>
         {
@@ -125,7 +141,6 @@ public partial class MyIconButton : Border
             ShapeSvgIcon.Icon = field;
             _ApplyIconVisibility();
             ApplyLogoScale();
-            RefreshAnim();
         }
     } = string.Empty;
 
@@ -135,6 +150,7 @@ public partial class MyIconButton : Border
         get => _logoScale;
         set
         {
+            if (_logoScale == value) return;
             _logoScale = value;
             ApplyLogoScale();
         }
@@ -206,7 +222,7 @@ public partial class MyIconButton : Border
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == ForegroundProperty)
+        if (change.Property == ForegroundProperty && _theme == Themes.Custom)
             RefreshAnim();
     }
 
@@ -227,7 +243,7 @@ public partial class MyIconButton : Border
 
     private void ApplyLogoScale()
     {
-        IconHost.RenderTransform = new ScaleTransform(EffectiveLogoScale, EffectiveLogoScale);
+        ButtonAnimation.SetScale(IconHost, EffectiveLogoScale);
     }
 
     /// <summary>
@@ -235,11 +251,12 @@ public partial class MyIconButton : Border
     ///     非 Custom 主题在主题色之间做 120/150ms 的颜色过渡，Custom 主题按 Foreground 计算透明度；
     ///     <paramref name="animate" /> 为 false（加载、主题切换）时直接赋终值。
     /// </summary>
-    public void RefreshAnim(bool animate = true)
+    /// <param name="overrideTime">覆盖过渡时长（毫秒）；深浅色切换时传入统一的主题过渡时长。</param>
+    public void RefreshAnim(bool animate = true, int? overrideTime = null)
     {
         try
         {
-            var time = IsPointerOver ? AnimationColorIn : AnimationColorOut;
+            var time = overrideTime ?? (IsPointerOver ? AnimationColorIn : AnimationColorOut);
             RefreshBackground(animate, time);
 
             if (_theme == Themes.Custom)
@@ -298,6 +315,8 @@ public partial class MyIconButton : Border
     /// </summary>
     private void RefreshBackground(bool animate, int time)
     {
+        if (_theme != Themes.White && PanBack.Background is null)
+            return;
         if (_theme == Themes.White && IsPointerOver)
         {
             ButtonAnimation.ApplyColor(
@@ -374,7 +393,7 @@ public partial class MyIconButton : Border
     /// <summary>执行点击语义；鼠标释放、键盘 Enter/Space 与自动化调用共用。</summary>
     public void PerformClick(KeyModifiers modifiers = KeyModifiers.None)
     {
-        if (!IsEnabled) return;
+        if (!IsEffectivelyEnabled) return;
         LastClickKeyModifiers = modifiers;
         LogWrapper.Debug($"[Control] 按下图标按钮{(string.IsNullOrEmpty(Name) ? "" : $"：{Name}")}");
 
@@ -446,7 +465,7 @@ public partial class MyIconButton : Border
         _isDisposing = true;
         IsHitTestVisible = false;
 
-        if (AnimationService.Speed <= 0d
+        if (!AnimationService.IsEnabled
             || !IsLoaded
             || TopLevel.GetTopLevel(this) is null
             || AnimationService.IsSuspended)

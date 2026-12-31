@@ -43,8 +43,11 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
     private int _filterEnabledCount;
     private int _filterErrorCount;
     private int _filterUpdatableCount;
+    private int _listRevision;
 
     private IReadOnlyList<LocalComp.LocalCompFile> _searchScope = [];
+
+    [ObservableProperty] public partial bool IsChangingFiles { get; private set; }
 
     [ObservableProperty]
     public partial DatapackFilterType Filter { get; set; } = DatapackFilterType.All;
@@ -126,7 +129,7 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
 
     public McInstance? Instance { get; private set; }
 
-    public object? Page { get; private set; }
+    public ICompLocalPage? Page { get; private set; }
 
     public string? DatapacksPath =>
         string.IsNullOrEmpty(SaveFolder) ? null : Path.Combine(SaveFolder, "datapacks");
@@ -140,7 +143,7 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
         Instance = instance;
     }
 
-    public void SetPage(object? page)
+    public void SetPage(ICompLocalPage? page)
     {
         Page = page;
     }
@@ -153,6 +156,7 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
     /// <summary>重置搜索、筛选与选择；用于进入页面或刷新。</summary>
     public void ResetListViewState()
     {
+        _listRevision++;
         SearchText = string.Empty;
         Filter = DatapackFilterType.All;
         SortMethod = DatapackSortMethod.CompName;
@@ -264,7 +268,7 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
                 var data = new LocalComp.CompLocalLoaderData
                 {
                     gameVersion = instance,
-                    frm = Page,
+                    Page = Page,
                     loaders = [Comp.CompLoaderType.Minecraft],
                     compPath = path,
                     compType = Comp.CompType.DataPack
@@ -289,25 +293,17 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
 
     private static List<LocalComp.LocalCompFile> LoadEntriesDirectory(string path)
     {
-        var result = Directory
-            .EnumerateDirectories(path)
-            .Select(directory => new LocalComp.LocalCompFile(Path.Combine(directory, "__FOLDER__")))
-            .ToList();
-        foreach (var file in Directory.EnumerateFiles(path))
-            if (LocalComp.LocalCompFile.IsCompFile(file, Comp.CompType.DataPack))
-                try
-                {
-                    var entry = new LocalComp.LocalCompFile(file);
-                    entry.LoadBasicInfo();
-                    result.Add(entry);
-                }
-                catch (Exception ex)
-                {
-                    LauncherCommon.Log(
-                        ex,
-                        $"读取数据包元数据失败：{file}",
-                        LauncherLogLevel.Developer);
-                }
+        var result = new List<LocalComp.LocalCompFile>();
+        foreach (var entry in LocalComp.EnumerateDatapacks(path))
+            try
+            {
+                entry.LoadBasicInfo();
+                result.Add(entry);
+            }
+            catch (Exception ex)
+            {
+                LauncherCommon.Log(ex, $"读取数据包元数据失败：{entry.path}", LauncherLogLevel.Developer);
+            }
 
         result.Sort((a, b) =>
             string.Compare(a.path, b.path, StringComparison.OrdinalIgnoreCase));
@@ -327,11 +323,6 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
 
     private void BuildList()
     {
-        var available = Entries
-            .Select(entry => entry.path)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        _selection.RemoveWhere(key => !available.Contains(key));
-
         var scope = SearchEntries(Entries);
         _searchScope = scope;
         var filtered = scope.Where(MatchFilter).ToList();
@@ -339,21 +330,24 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
         var sorted = (SortMethod switch
         {
             DatapackSortMethod.CompName => filtered.OrderBy(
-                entry => entry.IsFolder ? string.Empty : entry.Name,
+                entry => entry.Name,
                 StringComparer.OrdinalIgnoreCase),
             DatapackSortMethod.CreateTime => filtered.OrderByDescending(
-                LocalCompFileOperations.GetSafeWriteTime),
+                LocalCompFileOperations.GetSafeCreationTime),
             DatapackSortMethod.DatapackFileSize => filtered.OrderByDescending(
                 LocalCompFileOperations.GetSafeSize),
-            _ => filtered.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+            _ => filtered.OrderBy(entry => entry.FileName, StringComparer.OrdinalIgnoreCase)
         }).ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase);
-        filtered = [.. sorted.OrderBy(entry => entry.IsFolder ? 0 : 1)];
+        filtered = [.. sorted];
 
-        _selection.RemoveWhere(key =>
-            !filtered.Any(entry => string.Equals(
-                entry.path,
-                key,
-                StringComparison.OrdinalIgnoreCase)));
+        if (_selection.Count > 0)
+        {
+            var visiblePaths = filtered
+                .Select(entry => entry.path)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            _selection.RemoveWhere(key => !visiblePaths.Contains(key));
+        }
+
         VisibleEntries.Clear();
         VisibleEntries.AddRange(filtered);
         ShowContent = Entries.Count > 0;
@@ -369,7 +363,7 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
     {
         var keyword = SearchText.Trim();
         if (keyword.Length == 0)
-            return [.. entries];
+            return entries;
 
         var query = new List<SearchService.SearchEntry<LocalComp.LocalCompFile>>(entries.Count);
         foreach (var entry in entries)
@@ -469,6 +463,12 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
         return _selection.Contains(entry.path);
     }
 
+    public void InvalidateList()
+    {
+        _listRevision++;
+        ClearSelection();
+    }
+
     public void ClearSelection()
     {
         _selection.Clear();
@@ -481,9 +481,13 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
     {
         if (VisibleEntries.Count == 0)
             return;
-        var allSelected = VisibleEntries.All(entry => _selection.Contains(entry.path));
+        SetAllSelected(!VisibleEntries.All(entry => _selection.Contains(entry.path)));
+    }
+
+    public void SetAllSelected(bool selected)
+    {
         foreach (var entry in VisibleEntries)
-            if (allSelected)
+            if (!selected)
                 _selection.Remove(entry.path);
             else
                 _selection.Add(entry.path);
@@ -550,7 +554,7 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
         try
         {
             var path = DatapacksPath;
-            if (path is null || files.Count == 0)
+            if (path is null || files.Count == 0 || IsChangingFiles || IsFolderUpdating())
                 return;
             if (files.Any(file => file.Contains(
                     "$RECYCLE.BIN",
@@ -562,8 +566,8 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
             }
 
             var accepted = files
-                .Where(file => file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-                    || file.EndsWith(".zip.disabled", StringComparison.OrdinalIgnoreCase))
+                .Where(file => File.Exists(file)
+                    && LocalComp.LocalCompFile.IsCompFile(file, Comp.CompType.DataPack))
                 .ToList();
             if (accepted.Count == 0)
             {
@@ -705,6 +709,9 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
 
     public async Task UpdateEntriesAsync(IReadOnlyList<LocalComp.LocalCompFile> entries)
     {
+        if (IsChangingFiles || IsFolderUpdating()) return;
+        var revision = _listRevision;
+        var root = DatapacksPath;
         var targets = entries
             .Where(entry => entry is { UpdateFile: not null, CanUpdate: true })
             .ToList();
@@ -714,6 +721,7 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
         var registeredFolders = targets
             .Select(entry => Path.GetDirectoryName(LocalCompFileOperations.GetEntryPath(entry))
                 ?? DatapacksPath)
+            .Append(root)
             .Where(folder => !string.IsNullOrEmpty(folder))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -735,7 +743,7 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
                             "Common.Action.Cancel"),
                         IsWarn = true
                     });
-                if (!warning.IsConfirmed)
+                if (!warning.IsConfirmed || revision != _listRevision || root != DatapacksPath)
                 {
                     Release();
                     return;
@@ -806,7 +814,8 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
                 return;
             }
 
-            var replaced = 0;
+            var batch = new LocalCompFileOperations.ReplacementBatch(replacements);
+            var finishing = false;
             var saveName = Path.GetFileName(
                 (SaveFolder ?? string.Empty).TrimEnd(Path.DirectorySeparatorChar));
             var loader = new Loading.LoaderCombo<int>(
@@ -820,18 +829,29 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
                     },
                     new Loading.LoaderTask<int, int>(
                         Lang.Text("Instance.Saves.Datapack.Update.Task.ReplaceFiles"),
-                        _ => replaced = ReplaceDatapackFiles(replacements))
+                        task => batch.Apply(task.AbortedToken))
                 ])
             {
-                OnStateChanged = changed =>
+                OnStateChanged = async changed =>
                 {
-                    switch (changed.State)
+                    var state = changed.State;
+                    if (released || finishing || state is LoadState.Waiting or LoadState.Loading)
+                        return;
+                    finishing = true;
+                    if (state is LoadState.Failed or LoadState.Aborted)
+                        await batch.DiscardAsync();
+                    var replaced = batch.ReplacedCount;
+                    if (batch.RollbackError is not null)
+                        state = LoadState.Failed;
+                    else if (state == LoadState.Aborted && replaced > 0)
+                        state = LoadState.Finished;
+                    switch (state)
                     {
                         case LoadState.Finished:
                         {
                             switch (replaced)
                             {
-                                case 1:
+                                case 1 when replacements.Count == 1:
                                     HintService.Show(
                                         Hints.Success(
                                             Lang.Text(
@@ -848,43 +868,36 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
                                     break;
                             }
 
-                            foreach (var replacement in replacements)
-                                LocalCompFileOperations.TryDeleteFile(replacement.DownloadPath);
-                            _selection.Clear();
-                            LauncherCommon.RunInUi(() => ReloadRequested?.Invoke());
-                            Release();
                             break;
                         }
 
                         case LoadState.Failed:
                         {
-                            foreach (var replacement in replacements)
-                                LocalCompFileOperations.TryDeleteFile(replacement.DownloadPath);
                             HintService.Show(
                                 Hints.Error(
                                     Lang.Text(
                                         "Instance.Resource.Update.Failed",
-                                        changed.Error?.Message ?? string.Empty)));
-                            Release();
+                                        batch.RollbackError
+                                        ?? changed.Error?.Message ?? string.Empty)));
                             break;
                         }
 
                         case LoadState.Aborted:
                         {
-                            foreach (var replacement in replacements)
-                                LocalCompFileOperations.TryDeleteFile(replacement.DownloadPath);
                             HintService.Show(
                                 Hints.Info(Lang.Text("Instance.Resource.Update.Aborted")));
-                            Release();
                             break;
                         }
 
-                        case LoadState.Waiting:
-                        case LoadState.Loading:
-                            break;
-
                         default:
                             throw new ArgumentOutOfRangeException();
+                    }
+
+                    Release();
+                    if (revision == _listRevision && root == DatapacksPath)
+                    {
+                        _selection.Clear();
+                        ReloadRequested?.Invoke();
                     }
                 }
             };
@@ -910,40 +923,6 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
         }
     }
 
-    private static int ReplaceDatapackFiles(
-        IReadOnlyList<(LocalComp.LocalCompFile Entry, string DownloadPath, string TargetPath)>
-            replacements)
-    {
-        var replaced = 0;
-        foreach (var (entry, downloadPath, targetPath) in replacements)
-        {
-            if (!File.Exists(downloadPath))
-                continue;
-            if (File.Exists(targetPath))
-                LocalCompFileOperations.DeleteFileToRecycleBin(targetPath);
-            var directory = Path.GetDirectoryName(targetPath);
-            if (!string.IsNullOrEmpty(directory))
-                Directory.CreateDirectory(directory);
-            File.Move(downloadPath, targetPath, true);
-            replaced++;
-
-            foreach (var variant in new[]
-                     {
-                         entry.path,
-                         $"{entry.path}.disabled",
-                         $"{entry.path}.old"
-                     })
-                if (File.Exists(variant)
-                    && !string.Equals(
-                        variant,
-                        targetPath,
-                        StringComparison.OrdinalIgnoreCase))
-                    LocalCompFileOperations.DeleteFileToRecycleBin(variant);
-        }
-
-        return replaced;
-    }
-
     [RelayCommand]
     public void Toggle(LocalComp.LocalCompFile entry)
     {
@@ -952,14 +931,15 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
 
     public void Toggle(LocalComp.LocalCompFile entry, bool requestReload)
     {
+        if (requestReload && (IsChangingFiles || IsFolderUpdating())) return;
         try
         {
-            var source = LocalCompFileOperations.GetEntryPath(entry);
-            var disabled = entry.State == LocalComp.LocalCompFile.LocalFileStatus.Disabled;
-            var target = disabled
-                ? source.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)
-                    ? source[..^".disabled".Length]
-                    : source[..^".old".Length]
+            var source = entry.path;
+            if (!LocalComp.LocalCompFile.IsCompFile(source, Comp.CompType.DataPack)
+                || entry.State == LocalComp.LocalCompFile.LocalFileStatus.Unavailable)
+                return;
+            var target = source.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)
+                ? source[..^".disabled".Length]
                 : $"{source}.disabled";
             if (File.Exists(target) || Directory.Exists(target))
             {
@@ -971,10 +951,7 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
                 return;
             }
 
-            if (entry.IsFolder)
-                Directory.Move(source, target);
-            else
-                File.Move(source, target);
+            File.Move(source, target);
             if (requestReload)
                 ReloadRequested?.Invoke();
         }
@@ -985,18 +962,46 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
         }
     }
 
-    public void SetSelectedEnabled(bool enabled)
+    private bool IsFolderUpdating()
     {
+        if (!CompLocalUpdateRegistry.IsUpdating(DatapacksPath ?? string.Empty)) return false;
+        HintService.Show(Hints.Info(Lang.Text("Instance.Resource.Update.WaitingForUpdate")));
+        return true;
+    }
+
+    public async Task SetSelectedEnabledAsync(bool enabled)
+    {
+        if (IsChangingFiles || IsFolderUpdating()) return;
         var targets = Entries
             .Where(entry => _selection.Contains(entry.path))
             .Where(entry => enabled
                 ? entry.State == LocalComp.LocalCompFile.LocalFileStatus.Disabled
                 : entry.State == LocalComp.LocalCompFile.LocalFileStatus.Fine)
             .ToList();
-        foreach (var entry in targets)
-            Toggle(entry, false);
-        _selection.Clear();
-        ReloadRequested?.Invoke();
+        var revision = _listRevision;
+        var folder = DatapacksPath;
+        IsChangingFiles = true;
+        try
+        {
+            await CompLocalUpdateRegistry.RunBatchAsync(
+                folder ?? string.Empty,
+                () =>
+                {
+                    foreach (var entry in targets)
+                        Toggle(entry, false);
+                });
+            if (revision != _listRevision || folder != DatapacksPath) return;
+            _selection.Clear();
+            ReloadRequested?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            ReportError("Instance.Saves.Datapack.ToggleWarning", ex);
+        }
+        finally
+        {
+            IsChangingFiles = false;
+        }
     }
 
     [RelayCommand]
@@ -1024,6 +1029,11 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
             entry => entry.path);
     }
 
+    internal List<LocalComp.LocalCompFile> GetSelectedEntries()
+    {
+        return _selection.GetSelectedEntries(Entries, static entry => entry.path);
+    }
+
     [RelayCommand]
     public async Task DeleteSelectedAsync()
     {
@@ -1036,13 +1046,23 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
         IReadOnlyList<LocalComp.LocalCompFile> targets,
         bool permanentDelete = false)
     {
+        if (IsChangingFiles
+            || targets.Count == 0
+            || targets.Any(entry => entry.IsFolder)
+            || IsFolderUpdating())
+            return;
+        var folder = DatapacksPath;
+        var revision = _listRevision;
+        IsChangingFiles = true;
         try
         {
-            var names = string.Join(", ", targets.Select(entry => entry.Name));
+            var entries = targets.ToArray();
+            var paths = entries.Select(LocalCompFileOperations.GetEntryPath).ToArray();
             var canRecycle = !permanentDelete
-                && targets.All(entry =>
-                    ApplicationRuntime.Current.Platform.RecycleBin.IsSupported(
-                        LocalCompFileOperations.GetEntryPath(entry)));
+                && await Task.Run(() =>
+                    ApplicationRuntime.Current.Platform.RecycleBin.AreSupported(paths));
+            if (revision != _listRevision || folder != DatapacksPath) return;
+            var names = string.Join(", ", entries.Select(entry => entry.Name));
             var result = await DialogService.Instance.ShowAsync(
                 new TextDialogRequest
                 {
@@ -1055,65 +1075,77 @@ public partial class PageInstanceSavesDatapackViewModel : ViewModelBase
                     Buttons = DialogButtons.OkCancel,
                     IsWarn = true
                 });
-            if (!result.IsConfirmed)
+            if (!result.IsConfirmed
+                || revision != _listRevision
+                || folder != DatapacksPath
+                || IsFolderUpdating())
                 return;
 
             var moved = 0;
             var permanent = 0;
-            foreach (var entry in targets)
+            var failureMessage = Lang.Text("Instance.Saves.DeleteFailed");
+            try
             {
-                var useRecycle = !permanentDelete
-                    && ApplicationRuntime.Current.Platform.RecycleBin.IsSupported(
-                        LocalCompFileOperations.GetEntryPath(entry));
-                var outcome = useRecycle
-                    ? ApplicationRuntime.Current.Platform.RecycleBin.Move(
-                        LocalCompFileOperations.GetEntryPath(entry),
-                        out _)
-                    : RecycleBinOutcome.Unsupported;
-                switch (outcome)
-                {
-                    case RecycleBinOutcome.Moved:
-                        moved++;
-                        break;
+                await CompLocalUpdateRegistry.RunBatchAsync(
+                    folder ?? string.Empty,
+                    () =>
+                    {
+                        var recycleBin = ApplicationRuntime.Current.Platform.RecycleBin;
+                        foreach (var path in paths)
+                        {
+                            string? error = null;
+                            var outcome = !permanentDelete
+                                && (canRecycle || recycleBin.IsSupported(path))
+                                    ? recycleBin.Move(path, out error)
+                                    : RecycleBinOutcome.Unsupported;
+                            if (outcome == RecycleBinOutcome.Moved)
+                            {
+                                moved++;
+                                continue;
+                            }
 
-                    case RecycleBinOutcome.Unsupported:
-                        if (entry.IsFolder)
-                            Directory.Delete(LocalCompFileOperations.GetEntryPath(entry), true);
-                        else
-                            File.Delete(LocalCompFileOperations.GetEntryPath(entry));
-                        permanent++;
-                        break;
-
-                    case RecycleBinOutcome.Failed:
-                    default:
-                        throw new IOException(Lang.Text("Instance.Saves.DeleteFailed"));
-                }
+                            if (canRecycle || outcome != RecycleBinOutcome.Unsupported)
+                                throw new IOException(error ?? failureMessage);
+                            File.Delete(path);
+                            permanent++;
+                        }
+                    });
+            }
+            catch (Exception ex)
+            {
+                ReportError("Instance.Resource.Delete.Failed", ex);
+                if (moved == 0 && permanent == 0) return;
             }
 
             if (moved > 0)
                 HintService.Show(
                     Hints.Success(
-                        targets.Count == 1
+                        entries.Length == 1
                             ? Lang.Text(
                                 "Instance.Saves.Datapack.Delete.RecycleSingle",
-                                targets[0].Name)
+                                entries[0].Name)
                             : Lang.Text("Instance.Saves.Datapack.Delete.RecycleMultiple", moved)));
             if (permanent > 0)
                 HintService.Show(
                     Hints.Success(
-                        targets.Count == 1
+                        entries.Length == 1
                             ? Lang.Text(
                                 "Instance.Saves.Datapack.Delete.PermanentSingle",
-                                targets[0].Name)
+                                entries[0].Name)
                             : Lang.Text(
                                 "Instance.Saves.Datapack.Delete.PermanentMultiple",
                                 permanent)));
+            if (revision != _listRevision || folder != DatapacksPath) return;
             _selection.Clear();
             ReloadRequested?.Invoke();
         }
         catch (Exception ex)
         {
             ReportError("Instance.Resource.Delete.Failed", ex);
+        }
+        finally
+        {
+            IsChangingFiles = false;
         }
     }
 

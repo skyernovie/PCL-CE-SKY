@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Threading;
 using PCL.Core.Logging;
@@ -57,6 +58,7 @@ public partial class MyExtraButton : Grid
     public readonly int Uuid = Interlocked.Increment(ref _uuidSeed);
 
     private readonly RectangleGeometry _rectProgress = new(new Rect(0d, 5d, 40d, 35d));
+    private bool _showOnLoad;
     private bool _isCommandRunning;
     private bool _isLeftMouseHeld;
     private bool _isRightClickCommandRunning;
@@ -64,10 +66,17 @@ public partial class MyExtraButton : Grid
 
     public ShowCheckDelegate? showCheck;
 
-    public MyExtraButton()
+    public MyExtraButton() : this(false)
+    {
+    }
+
+    internal MyExtraButton(bool useParentStyles)
     {
         InitializeComponent();
+        if (!useParentStyles) AttachStyles(this);
+        _showOnLoad = useParentStyles;
 
+        IsTabStop = false;
         Tooltip.Enable();
 
         PanProgress.Clip = _rectProgress;
@@ -76,11 +85,26 @@ public partial class MyExtraButton : Grid
         PanClick.PointerEntered += (_, _) => RefreshColor();
         PanClick.PointerExited += _OnPointerExited;
         KeyboardActivation.Attach(this, PerformClick);
-        Loaded += (_, _) => RefreshColor();
-        ActualThemeVariantChanged += (_, _) => RefreshColor();
+        Loaded += (_, _) =>
+        {
+            RefreshColor();
+            if (!_showOnLoad) return;
+            _showOnLoad = false;
+            if (Show) _ApplyShow(true);
+        };
+        ActualThemeVariantChanged += (_, _) => RefreshColor(true, ThemeTransition.DurationMilliseconds);
         ThemeRefreshWatcher.Watch(this, () => RefreshColor(false));
         Unloaded += (_, _) => _StopAnimations();
-        ApplyLogoScale();
+    }
+
+    internal static void AttachStyles(StyledElement target)
+    {
+        var uri = new Uri("avares://PCL.Launcher/UI/Styles/Controls/MyExtraButton.axaml");
+        target.Styles.Add(
+            new StyleInclude(uri)
+            {
+                Source = uri
+            });
     }
 
     /// <summary>是否允许右键点击。</summary>
@@ -169,7 +193,7 @@ public partial class MyExtraButton : Grid
             ApplyLogoScale();
         else if (change.Property == ShowProperty)
             _ApplyShow(change.GetNewValue<bool>());
-        else if (change.Property == IsEnabledProperty)
+        else if (change.Property == IsEffectivelyEnabledProperty)
             RefreshColor();
     }
 
@@ -186,14 +210,17 @@ public partial class MyExtraButton : Grid
         RefreshColor(true);
     }
 
-    public void RefreshColor(bool animate)
+    public void RefreshColor(bool animate) => RefreshColor(animate, null);
+
+    /// <param name="overrideTime">覆盖过渡时长（毫秒）；深浅色切换时传入统一的主题过渡时长。</param>
+    private void RefreshColor(bool animate, int? overrideTime)
     {
         if (!IsLoaded)
             return;
 
-        var key = !IsEnabled
+        var key = !IsEffectivelyEnabled
             ? "ColorBrushGray4"
-            : IsPointerOver
+            : PanClick.IsPointerOver
                 ? "ColorBrush4"
                 : "ColorBrush3";
 
@@ -202,7 +229,8 @@ public partial class MyExtraButton : Grid
             Border.BackgroundProperty,
             key,
             null,
-            !IsEnabled || IsPointerOver ? AnimationColorIn : AnimationColorOut,
+            overrideTime
+                ?? (!IsEffectivelyEnabled || PanClick.IsPointerOver ? AnimationColorIn : AnimationColorOut),
             animate,
             ColorKey);
     }
@@ -293,7 +321,7 @@ public partial class MyExtraButton : Grid
 
     private void ApplyLogoScale()
     {
-        IconHost.RenderTransform = new ScaleTransform(EffectiveLogoScale, EffectiveLogoScale);
+        ButtonAnimation.SetScale(IconHost, EffectiveLogoScale);
     }
 
     private double CurrentHeight()
@@ -310,7 +338,9 @@ public partial class MyExtraButton : Grid
             return;
         }
 
+        if (_showOnLoad) return;
         IsHitTestVisible = value;
+        IsTabStop = value;
 
         if (value)
         {
@@ -481,7 +511,7 @@ public partial class MyExtraButton : Grid
     /// <summary>执行点击语义；鼠标释放、键盘 Enter/Space 与自动化调用共用。</summary>
     public void PerformClick()
     {
-        if (!IsEnabled) return;
+        if (!IsEffectivelyEnabled) return;
         var tipText = ToolTip.GetTip(this) as string;
         LogWrapper.Debug(
             $"[Control] 按下附加按钮{(string.IsNullOrEmpty(tipText) ? "" : $"：{tipText}")}");

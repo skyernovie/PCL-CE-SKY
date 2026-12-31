@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using PCL.Core.App.Localization;
 using PCL.Core.ViewModel;
-using PCL.Views.Pages.Download;
+using PCL.Install.Selection;
 
 namespace PCL;
 
@@ -11,8 +11,6 @@ public partial class PageDownloadInstallViewModel : ViewModelBase
     [ObservableProperty] public partial bool CanStartInstall { get; set; }
 
     [ObservableProperty] public partial bool HasNoFolder { get; set; }
-
-    [ObservableProperty] public partial string InstanceName { get; set; } = "";
 
     [ObservableProperty] public partial bool IsConfigStageVisible { get; set; }
 

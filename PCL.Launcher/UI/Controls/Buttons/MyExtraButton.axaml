@@ -8,9 +8,6 @@
       ToolTip.Placement="Left"
       ToolTip.VerticalOffset="16"
       ToolTip.HorizontalOffset="-8">
-    <Grid.Styles>
-        <StyleInclude Source="avares://PCL.Launcher/UI/Styles/Controls/MyExtraButton.axaml" />
-    </Grid.Styles>
     <Grid.RenderTransform>
         <ScaleTransform ScaleX="0"
                         ScaleY="0" />
@@ -33,7 +30,14 @@
                 ClipToBounds="True"
                 IsVisible="False"
                 Opacity="0.18"
-                Background="{DynamicResource ColorBrushWhite}" />
+                Background="{DynamicResource ColorBrushWhite}">
+            <Border.Transitions>
+                <Transitions>
+                    <BrushTransition Property="Background"
+                                     Duration="0:0:0.3" />
+                </Transitions>
+            </Border.Transitions>
+        </Border>
         <Grid x:Name="IconHost"
               Margin="12"
               RenderTransformOrigin="0.5,0.5">

@@ -127,13 +127,27 @@
                                 Background="{DynamicResource ColorBrush8}"
                                 CornerRadius="5"
                                 IsVisible="{Binding LightCustomVisible}">
+                            <Border.Transitions>
+                                <Transitions>
+                                    <BrushTransition Property="Background"
+                                                     Duration="0:0:0.3" />
+                                </Transitions>
+                            </Border.Transitions>
                             <StackPanel Spacing="10">
                                 <TextBlock FontSize="12"
                                            FontWeight="Bold"
                                            Text="{loc:Loc Setup.Ui.Theme.Custom.Title}" />
-                                <ui:ThemeColorPicker x:Name="PickerLightColor"
-                                                     Color="{Binding LightCustomColor, Mode=OneWay}"
-                                                     HueSpread="{Binding LightHueSpread, Mode=OneWay}" />
+                                <ContentControl Content="{Binding}"
+                                                HorizontalContentAlignment="Stretch">
+                                    <ContentControl.ContentTemplate>
+                                        <DataTemplate x:DataType="vm:PageSetupUIViewModel">
+                                            <ui:ThemeColorPicker Color="{Binding LightCustomColor, Mode=OneWay}"
+                                                                 HueSpread="{Binding LightHueSpread, Mode=OneWay}"
+                                                                 ColorPicked="OnLightColorPicked"
+                                                                 HueSpreadPicked="OnLightHueSpreadPicked" />
+                                        </DataTemplate>
+                                    </ContentControl.ContentTemplate>
+                                </ContentControl>
                             </StackPanel>
                         </Border>
 
@@ -150,7 +164,14 @@
                                     <Border Height="20"
                                             Margin="0,0,2,0"
                                             Background="{Binding}"
-                                            CornerRadius="2" />
+                                            CornerRadius="2">
+                                        <Border.Transitions>
+                                            <Transitions>
+                                                <BrushTransition Property="Background"
+                                                                 Duration="0:0:0.3" />
+                                            </Transitions>
+                                        </Border.Transitions>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -180,13 +201,27 @@
                                 Background="{DynamicResource ColorBrush8}"
                                 CornerRadius="5"
                                 IsVisible="{Binding DarkCustomVisible}">
+                            <Border.Transitions>
+                                <Transitions>
+                                    <BrushTransition Property="Background"
+                                                     Duration="0:0:0.3" />
+                                </Transitions>
+                            </Border.Transitions>
                             <StackPanel Spacing="10">
                                 <TextBlock FontSize="12"
                                            FontWeight="Bold"
                                            Text="{loc:Loc Setup.Ui.Theme.Custom.Title}" />
-                                <ui:ThemeColorPicker x:Name="PickerDarkColor"
-                                                     Color="{Binding DarkCustomColor, Mode=OneWay}"
-                                                     HueSpread="{Binding DarkHueSpread, Mode=OneWay}" />
+                                <ContentControl Content="{Binding}"
+                                                HorizontalContentAlignment="Stretch">
+                                    <ContentControl.ContentTemplate>
+                                        <DataTemplate x:DataType="vm:PageSetupUIViewModel">
+                                            <ui:ThemeColorPicker Color="{Binding DarkCustomColor, Mode=OneWay}"
+                                                                 HueSpread="{Binding DarkHueSpread, Mode=OneWay}"
+                                                                 ColorPicked="OnDarkColorPicked"
+                                                                 HueSpreadPicked="OnDarkHueSpreadPicked" />
+                                        </DataTemplate>
+                                    </ContentControl.ContentTemplate>
+                                </ContentControl>
                             </StackPanel>
                         </Border>
 
@@ -203,7 +238,14 @@
                                     <Border Height="20"
                                             Margin="0,0,2,0"
                                             Background="{Binding}"
-                                            CornerRadius="2" />
+                                            CornerRadius="2">
+                                        <Border.Transitions>
+                                            <Transitions>
+                                                <BrushTransition Property="Background"
+                                                                 Duration="0:0:0.3" />
+                                            </Transitions>
+                                        </Border.Transitions>
+                                    </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -234,6 +276,34 @@
                                      ValueByKey="10"
                                      Value="{Binding LauncherOpacity, Mode=TwoWay}" />
                     </Grid>
+
+                    <Border x:Name="PanLauncherHide"
+                            Margin="0,5,0,12"
+                            CornerRadius="4"
+                            IsVisible="{Binding LauncherHideVisible}"
+                            Background="{DynamicResource ColorBrushToolTip}">
+                        <Border.Transitions>
+                            <Transitions>
+                                <BrushTransition Property="Background"
+                                                 Duration="0:0:0.3" />
+                            </Transitions>
+                        </Border.Transitions>
+                        <StackPanel Margin="20"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                            <TextBlock FontSize="13"
+                                       TextWrapping="Wrap"
+                                       Text="{loc:Loc Setup.Ui.Basic.BlueHint}" />
+                            <ui:MyButton x:Name="BtnLauncherDonate"
+                                         Height="35"
+                                         MinWidth="140"
+                                         Margin="0,9,0,0"
+                                         Padding="13,0"
+                                         HorizontalAlignment="Center"
+                                         ColorType="Highlight"
+                                         Text="{loc:Loc Setup.Ui.Basic.GetSnapshot}" />
+                        </StackPanel>
+                    </Border>
 
                     <ui:MyCheckBox x:Name="CheckLockWindowSize"
                                    Height="22"
@@ -581,6 +651,24 @@
                                        Text="{loc:Loc Setup.Ui.Logo.Image}"
                                        PreviewCheck="RadioLogoType3_PreviewCheck" />
                     </Grid>
+                    <Grid x:Name="PanMacTitleBarStyle"
+                          IsVisible="{x:Static vm:PlatformStartup.IsMacOS}"
+                          Margin="-1,8,0,0"
+                          ColumnDefinitions="*,*,*,*,0.2*">
+                        <TextBlock x:Name="LabMacTitleBarStyle"
+                                   Grid.Column="0"
+                                   Margin="1,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Text="{loc:Loc Setup.Ui.Logo.MacTitleBarStyle}" />
+                        <ui:MyRadioBox x:Name="RadioMacTitleBarStyle0"
+                                       Grid.Column="1"
+                                       Height="22"
+                                       Text="{loc:Loc Setup.Ui.Logo.MacTitleBarStyle.Separate}" />
+                        <ui:MyRadioBox x:Name="RadioMacTitleBarStyle1"
+                                       Grid.Column="2"
+                                       Height="22"
+                                       Text="{loc:Loc Setup.Ui.Logo.MacTitleBarStyle.Unified}" />
+                    </Grid>
                     <ui:MyCheckBox x:Name="CheckLogoLeft"
                                    Height="22"
                                    Margin="-1,8,0,3"
@@ -722,24 +810,14 @@
                         <ui:MyComboBox x:Name="ComboCustomPreset"
                                        Grid.Column="1"
                                        HorizontalAlignment="Stretch"
-                                       SelectedIndex="{Binding CustomPresetSelectedIndex, Mode=TwoWay}">
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.Trivia}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.EchoCave}"
-                                               IsVisible="False" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.McNews}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.DailyModpack}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.McSkin}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.OpenBmclapi}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.PclManual}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.Magazine}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.GitHub}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.McUpdateSummary}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.NewsToday}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.MinecraftKnowledge}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.ModpackRecommendation}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.Bangumi}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.PclAnnouncement}" />
-                            <ui:MyComboBoxItem Content="{loc:Loc Setup.Ui.Homepage.Preset.McOfficialFeed}" />
+                                       HintText="{loc:Loc Launch.Homepage.Preset.Unavailable}"
+                                       ItemsSource="{Binding HomepagePresets}"
+                                       SelectedItem="{Binding SelectedHomepagePreset, Mode=TwoWay}">
+                            <ui:MyComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:HomepagePresetOption">
+                                    <TextBlock Text="{Binding Name.Value}" />
+                                </DataTemplate>
+                            </ui:MyComboBox.ItemTemplate>
                         </ui:MyComboBox>
                     </Grid>
                 </StackPanel>

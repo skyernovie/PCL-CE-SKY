@@ -1,4 +1,5 @@
-﻿using PCL.Core.Minecraft.ResourceProject;
+﻿using PCL.Core.Minecraft.ModParser;
+using PCL.Core.Minecraft.ResourceProject;
 using CompFile = PCL.Comp.CompFile;
 using CompLoaderType = PCL.Comp.CompLoaderType;
 using CompProject = PCL.Comp.CompProject;
@@ -56,77 +57,76 @@ public static partial class CompDependency
         if (string.IsNullOrWhiteSpace(targetModsFolder) || !Directory.Exists(targetModsFolder))
             return result;
 
-        foreach (var path in Directory.GetFiles(targetModsFolder))
+        var modPaths = Directory
+            .EnumerateFiles(targetModsFolder)
+            .Where(static path => LocalCompFile.IsModFile(path)
+                && !path.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)
+                && !path.EndsWith(".old", StringComparison.OrdinalIgnoreCase));
+        var parsed = LocalModParser.ParseManyAsync(modPaths).GetAwaiter().GetResult();
+        result.EnsureCapacity(parsed.Count);
+        foreach (var item in parsed)
         {
-            if (!LocalCompFile.IsModFile(path)) continue;
-
-            try
+            if (!item.Succeeded)
             {
-                var localFile = new LocalCompFile(path);
-                localFile.Load();
-
-                var source = localFile.Comp is null
-                    ? null
-                    : GetSource(localFile.Comp.FromCurseForge);
-                var gameVersions = localFile
-                        .CompFile?.GameVersions
-                        ?.Where(static version => !string.IsNullOrWhiteSpace(version))
-                        .Select(Comp.NormalizeGameVersion)
-                        .Where(static version => !string.IsNullOrWhiteSpace(version))
-                        .ToList()
-                    ?? [];
-                var loaders = ToLoaderNames(localFile.CompFile?.ModLoaders);
-
-                if (!string.IsNullOrWhiteSpace(localFile.Comp?.Id)
-                    && !string.IsNullOrWhiteSpace(source))
-                {
-                    result.Add(
-                        new InstalledModIdentity
-                        {
-                            SourceProjectId = localFile.Comp.Id,
-                            Source = source,
-                            ModId = localFile.ModId,
-                            GameVersions = gameVersions,
-                            Loaders = loaders
-                        });
-                    continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(localFile.CompFile?.ProjectId))
-                {
-                    var fileSource = GetSource(localFile.CompFile.FromCurseForge);
-                    result.Add(
-                        new InstalledModIdentity
-                        {
-                            SourceProjectId = localFile.CompFile.ProjectId,
-                            Source = fileSource,
-                            ModId = localFile.ModId,
-                            GameVersions = gameVersions,
-                            Loaders = loaders
-                        });
-                    continue;
-                }
-
-                result.Add(
-                    new InstalledModIdentity
-                    {
-                        SourceProjectId = null,
-                        Source = null,
-                        ModId = localFile.ModId,
-                        GameVersions = gameVersions,
-                        Loaders = loaders
-                    });
+                if (item.Error is not null)
+                    LauncherCommon.Log(
+                        item.Error,
+                        $"[CompDeps] 读取已安装 Mod 失败：{item.Path}",
+                        LauncherLogLevel.Developer);
+                continue;
             }
-            catch (Exception ex)
-            {
-                LauncherCommon.Log(
-                    ex,
-                    $"[CompDeps] 读取已安装 Mod 失败：{path}",
-                    LauncherLogLevel.Developer);
-            }
+
+            AddInstalledMods(item.Jar, result);
         }
 
         return result;
+    }
+
+    private static void AddInstalledMods(JarNode jar, List<InstalledModIdentity> result)
+    {
+        var primary = LocalModParser.SelectPrimaryMod(jar.Mods);
+        var mainId = LocalModParser.GetModId(jar.Mods, primary);
+        var main = new InstalledModIdentity
+        {
+            ModId = mainId
+        };
+        foreach (var mod in jar.Mods)
+        {
+            var loader = LocalModParser.ToLoaderName(mod.Loader);
+            if (!main.Loaders.Contains(loader, StringComparer.OrdinalIgnoreCase))
+                main.Loaders.Add(loader);
+        }
+
+        result.Add(main);
+        if (jar.NestedJars.Count == 0
+            && (primary is null
+                || (jar.Mods.Count == 1 && primary.Id == mainId && primary.Provides.Count == 0)))
+            return;
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (mainId is not null) seen.Add(mainId);
+        foreach (var node in jar.DescendantsAndSelf())
+        {
+            foreach (var mod in node.Mods)
+            {
+                List<string>? loaders = null;
+                AddId(mod.Id);
+                foreach (var alias in mod.Provides)
+                    AddId(alias);
+
+                void AddId(string id)
+                {
+                    if (string.IsNullOrWhiteSpace(id) || !seen.Add(id)) return;
+                    result.Add(
+                        new InstalledModIdentity
+                        {
+                            ModId = id,
+                            GameVersions = main.GameVersions,
+                            Loaders = loaders ??= [LocalModParser.ToLoaderName(mod.Loader)]
+                        });
+                }
+            }
+        }
     }
 
     public static ModDependencyProject? ResolveProjectFiles(string source, string projectId)
