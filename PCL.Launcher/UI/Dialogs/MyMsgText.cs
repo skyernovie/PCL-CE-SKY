@@ -22,5 +22,6 @@ public sealed class MyMsgText : MyMsgDialogBase
         };
         DialogTheme.BindBrush(caption, TextBlock.ForegroundProperty, "ColorBrush1");
         SetBody(caption);
+        ApplyCheckbox(dialog);
     }
 }

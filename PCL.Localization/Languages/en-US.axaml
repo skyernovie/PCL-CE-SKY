@@ -1,4 +1,4 @@
-<!-- Formatted by xaml-lang-formatter at 2026-12-23T23:45:15. -->
+﻿<!-- Formatted by xaml-lang-formatter at 2026-12-23T23:45:15. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
@@ -4087,4 +4087,13 @@
     <sys:String x:Key="Setup.Update.Info.Unknown">Unknown</sys:String>
     <sys:String x:Key="Link.Ipv6.Worlds.Hint">Click a discovered world to fill in its port automatically.</sys:String>
     <sys:String x:Key="Setup.Update.Auto.StartupFound">New version {0} is available. Go to Settings → Software Update to download it.</sys:String>
+    <sys:String x:Key="Startup.Notice.Title">About PCL (Longmao) and PCL-CE Community Edition</sys:String>
+    <sys:String x:Key="Startup.Notice.Content">**PCL (Longmao) downloads are now available**&#xA;&#xA;PCL (Longmao) download link: [https://meloong.com/PCL](https://meloong.com/PCL)&#xA;&#xA;**The PCL launcher has paused updates**&#xA;&#xA;**PCL-CE Community Edition download link (GitHub repository)**: [{0}]({0})</sys:String>
+    <sys:String x:Key="Startup.Notice.NeverShow">Never show again</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.Title">Important Notice</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.Headline">PCL (Longmao) downloads are available and the PCL launcher has paused updates</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.OfficialPcl">PCL (Longmao) download link: https://meloong.com/PCL</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.CeLine">PCL-CE Community Edition download link (GitHub repository): {0}</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.DownloadOfficial">Download PCL (Longmao)</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.OpenGitHub">Open PCL-CE Repository</sys:String>
 </ResourceDictionary>

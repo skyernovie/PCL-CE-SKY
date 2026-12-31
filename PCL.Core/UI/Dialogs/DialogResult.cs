@@ -7,7 +7,8 @@ public sealed record DialogResult(
     int Button = 0,
     string? InputText = null,
     int? SelectedIndex = null,
-    IReadOnlyList<int>? SelectedIndices = null)
+    IReadOnlyList<int>? SelectedIndices = null,
+    bool OptionChecked = false)
 {
     public static DialogResult None { get; } = new();
 

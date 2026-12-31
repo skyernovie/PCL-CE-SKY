@@ -1,4 +1,4 @@
-<!-- Formatted by xaml-lang-formatter at 2026-12-23T23:45:15. -->
+﻿<!-- Formatted by xaml-lang-formatter at 2026-12-23T23:45:15. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
@@ -4087,4 +4087,13 @@
     <sys:String x:Key="Setup.Update.Info.Unknown">未知</sys:String>
     <sys:String x:Key="Link.Ipv6.Worlds.Hint">点击发现的世界可自动回填端口。</sys:String>
     <sys:String x:Key="Setup.Update.Auto.StartupFound">发现新版本 {0}，请到「设置 → 软件更新」下载更新</sys:String>
+    <sys:String x:Key="Startup.Notice.Title">关于 PCL（龙猫）与 PCL-CE 社区版</sys:String>
+    <sys:String x:Key="Startup.Notice.Content">**PCL（龙猫）已开启下载功能**&#xA;&#xA;PCL（龙猫）下载链接：[https://meloong.com/PCL](https://meloong.com/PCL)&#xA;&#xA;**PCL 启动器已暂停更新**&#xA;&#xA;**PCL-CE 社区版下载链接（GitHub 仓库）**：[{0}]({0})</sys:String>
+    <sys:String x:Key="Startup.Notice.NeverShow">永不弹出</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.Title">重要公告</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.Headline">PCL（龙猫）已开启下载功能，PCL 启动器已暂停更新</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.OfficialPcl">PCL（龙猫）下载链接：https://meloong.com/PCL</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.CeLine">PCL-CE 社区版下载链接（GitHub 仓库）：{0}</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.DownloadOfficial">下载 PCL（龙猫）</sys:String>
+    <sys:String x:Key="Setup.Update.Notice.OpenGitHub">打开 PCL-CE 仓库</sys:String>
 </ResourceDictionary>

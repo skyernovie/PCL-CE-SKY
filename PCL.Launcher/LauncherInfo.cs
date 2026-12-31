@@ -10,6 +10,12 @@ public static class LauncherInfo
 
     public const string LatestJsonPath = "/latest.json";
 
+    /// <summary>PCL（龙猫）下载地址。</summary>
+    public const string OfficialPclUrl = "https://meloong.com/PCL";
+
+    /// <summary>PCL-CE 社区版 GitHub 仓库地址。</summary>
+    public const string GitHubRepoUrl = "https://github.com/PCL-Community/PCL-CE";
+
     public const string UpdateCheckUrl = OnlineUpdateService.CheckUrl;
 
     /// <summary>主播网站。</summary>

@@ -36,6 +36,11 @@ public static partial class Config
 
         [ConfigItem<string>("Profile", "{\"lastUsed\":-1,\"profiles\":[]}", ConfigSource.SharedEncrypt)] public partial string Profiles { get; set; }
 
+        /// <summary>
+        /// 启动公告的「永不弹出」选项。
+        /// </summary>
+        [ConfigItem<bool>("SystemStartupNoticeNeverShow", false, ConfigSource.Local)] public partial bool StartupNoticeNeverShow { get; set; }
+
     }
 
     /// <summary>

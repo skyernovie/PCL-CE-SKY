@@ -29,6 +29,9 @@ public abstract record DialogRequest
 
     public bool HighLight { get; init; } = true;
 
+    /// <summary>弹窗底部复选框文本；为空时不显示复选框。</summary>
+    public string? CheckboxText { get; init; }
+
     public abstract DialogKind Kind { get; }
 }
 

@@ -56,7 +56,12 @@ public sealed partial class DialogViewModel : ObservableObject
     [ObservableProperty]
     public partial int SelectedIndex { get; set; } = -1;
 
+    [ObservableProperty] public partial bool IsChecked { get; set; }
+
     public DialogRequest Request { get; }
+
+    /// <summary>底部复选框文本；为空时不显示复选框。</summary>
+    public string? CheckboxText => Request.CheckboxText;
 
     public DialogKind Kind => Request.Kind;
 
@@ -163,6 +168,6 @@ public sealed partial class DialogViewModel : ObservableObject
             _ => new DialogResult(button)
         };
 
-        Close(result);
+        Close(IsChecked ? result with { OptionChecked = true } : result);
     }
 }

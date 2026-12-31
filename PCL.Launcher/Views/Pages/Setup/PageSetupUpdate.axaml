@@ -8,6 +8,42 @@
                        HorizontalScrollBarVisibility="Disabled"
                        VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="25,25,25,10">
+            <ui:MyCard x:Name="CardNotice"
+                       Margin="0,0,0,15"
+                       Title="{loc:Loc Setup.Update.Notice.Title}">
+                <Border Margin="20,36,20,18"
+                        Padding="16,13"
+                        Background="{DynamicResource ColorBrush7}"
+                        BorderBrush="{DynamicResource ColorBrushRedLight}"
+                        BorderThickness="1.5"
+                        CornerRadius="6">
+                    <StackPanel Spacing="10">
+                        <TextBlock FontSize="16"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource ColorBrushRedLight}"
+                                   Text="{loc:Loc Setup.Update.Notice.Headline}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="TxtNoticeOfficialPcl"
+                                   Text="{loc:Loc Setup.Update.Notice.OfficialPcl}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="TxtNoticeCe"
+                                   TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="10">
+                            <ui:MyButton x:Name="BtnNoticeOfficialPcl"
+                                         Height="30"
+                                         Padding="13,0"
+                                         ColorType="Highlight"
+                                         Text="{loc:Loc Setup.Update.Notice.DownloadOfficial}" />
+                            <ui:MyButton x:Name="BtnNoticeCeGitHub"
+                                         Height="30"
+                                         Padding="13,0"
+                                         Text="{loc:Loc Setup.Update.Notice.OpenGitHub}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </ui:MyCard>
+
             <ui:MyCard>
                 <Grid Margin="20,15,20,15"
                       ColumnDefinitions="Auto,*">

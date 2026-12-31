@@ -301,6 +301,7 @@ public sealed class StartupEffects(
             await ShowEnvironmentWarningAsync();
             if (!await ShowEulaDialogAsync()) return;
             await ShowTelemetryDialogAsync();
+            await ShowStartupNoticeAsync();
             HardwareInfo.GetHardwareInfo();
         }
         catch (Exception ex)
@@ -406,6 +407,22 @@ public sealed class StartupEffects(
                 Buttons = DialogButtons.AgreeDecline
             })).Button;
         Config.System.TelemetryConfig.SetValue(button == 1, forceNewValue: true);
+    }
+
+    private static async Task ShowStartupNoticeAsync()
+    {
+        if (Config.System.StartupNoticeNeverShow) return;
+
+        var result = await DialogService.Instance.ShowAsync(
+            new MarkdownDialogRequest
+            {
+                Title = Lang.Text("Startup.Notice.Title"),
+                Content = Lang.Text("Startup.Notice.Content", LauncherInfo.GitHubRepoUrl),
+                CheckboxText = Lang.Text("Startup.Notice.NeverShow"),
+                Buttons = DialogButtons.GotIt
+            });
+        if (result.OptionChecked)
+            Config.System.StartupNoticeNeverShow = true;
     }
 
     private static void OpenWebsite(string url)

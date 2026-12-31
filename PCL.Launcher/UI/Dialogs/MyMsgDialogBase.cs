@@ -261,6 +261,21 @@ public abstract class MyMsgDialogBase : UserControl
         return _buttons[number - 1];
     }
 
+    /// <summary>在页脚显示复选框；弹窗请求未给出文本时不显示。</summary>
+    protected void ApplyCheckbox(DialogViewModel dialog)
+    {
+        if (string.IsNullOrEmpty(dialog.CheckboxText)) return;
+        var checkbox = new MyCheckBox
+        {
+            Text = dialog.CheckboxText,
+            Checked = dialog.IsChecked,
+            Margin = new Thickness(7d, 0d, 0d, 0d),
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        checkbox.Change += (_, _) => dialog.IsChecked = checkbox.Checked == true;
+        SetFooter(checkbox);
+    }
+
     /// <summary>写入正文控件；正文超出高度时在滚动区内显示。</summary>
     protected void SetBody(Control body)
     {

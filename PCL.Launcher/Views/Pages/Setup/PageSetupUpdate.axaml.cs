@@ -30,6 +30,9 @@ public partial class PageSetupUpdate : MyPageRight
         BtnDownload.Click += BtnDownload_Click;
         BtnRestart.Click += BtnRestart_Click;
         BtnHome.Click += (_, _) => Basics.OpenPath(LauncherInfo.HomeUrl);
+        TxtNoticeCe.Text = Lang.Text("Setup.Update.Notice.CeLine", LauncherInfo.GitHubRepoUrl);
+        BtnNoticeOfficialPcl.Click += (_, _) => Basics.OpenPath(LauncherInfo.OfficialPclUrl);
+        BtnNoticeCeGitHub.Click += (_, _) => Basics.OpenPath(LauncherInfo.GitHubRepoUrl);
 
         switch (Config.Update.UpdateCheckFrequency)
         {

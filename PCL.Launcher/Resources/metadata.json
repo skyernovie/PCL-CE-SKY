@@ -1,10 +1,10 @@
 {
   "name": "PCL-CE-SKY",
   "version": {
-    "base": "1.0.0.6",
+    "base": "1.0.0.7",
     "upstream": "2.12.1",
     "suffix": "",
-    "code": 7
+    "code": 8
   },
   "licenses": [
     {

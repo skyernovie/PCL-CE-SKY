@@ -13,5 +13,6 @@ public sealed class MyMsgMarkdown : MyMsgDialogBase
         var request = (MarkdownDialogRequest)dialog.Request;
         MarkdownContent.ConfigureHost(this);
         SetBody(MarkdownContent.Create(request.Content, request.Repository));
+        ApplyCheckbox(dialog);
     }
 }
